@@ -1,8 +1,10 @@
 {
   "name": "schlep",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Persistent, pay-as-you-go cloud boxes that run Claude Code. Autodetects your repo and sets up a box in one confirm.",
-  "author": { "name": "drksci" },
+  "author": {
+    "name": "drksci"
+  },
   "homepage": "https://schlep.dev",
   "repository": "https://github.com/drksci/schlep",
   "license": "UNLICENSED"

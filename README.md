@@ -36,17 +36,17 @@ curl "localhost:8787/__scheduled?cron=*/5+*+*+*+*"   # run metering once
 
 Console dev with hot reload: `cd platform/web && npm run dev` (proxies `/v1` and `/auth` to :8787).
 
-Tests: `cd platform && npm test && npx tsc --noEmit`.
+Checks: `cd platform && npm run check` (typecheck, lint, tests). Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Deploy (once accounts exist)
+## Deploy
+
+Merges to `main` deploy to staging; release tags deploy to production. See [docs/SDLC.md](docs/SDLC.md) for environments, secrets, rollback and the GitHub settings to switch on. First-time setup per environment (on Blake's Mac, after `wrangler login`):
 
 ```bash
 cd platform
-npx wrangler d1 create schlep            # paste database_id into wrangler.jsonc
-npm run db:migrate
-for s in SPRITES_TOKEN STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET SESSION_SECRET; do npx wrangler secret put $s; done
-# set vars: PROVIDER=sprites, PUBLIC_URL=https://app.schlep.dev, DEV_LOGIN=0
-npm run deploy
+npx wrangler d1 create schlep-staging --env staging   # and: npx wrangler d1 create schlep --env production
+for s in SPRITES_TOKEN STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET SESSION_SECRET; do npx wrangler secret put $s --env staging; done
+npm run deploy:staging
 ```
 
 Stripe webhook endpoint: `https://app.schlep.dev/webhooks/stripe`, events `checkout.session.completed` and `payment_intent.succeeded`.

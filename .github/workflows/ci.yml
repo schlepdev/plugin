@@ -1,0 +1,52 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  platform:
+    name: Platform (typecheck, lint, test, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: platform
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            platform/package-lock.json
+            platform/web/package-lock.json
+      - run: npm ci
+      - run: npm ci
+        working-directory: platform/web
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build:web
+      - name: Wrangler config is valid for every environment
+        run: |
+          npx wrangler deploy --dry-run --env staging --outdir /tmp/ws
+          npx wrangler deploy --dry-run --env production --outdir /tmp/wp
+      - name: Migrations apply cleanly from scratch
+        run: npx wrangler d1 migrations apply schlep --local
+  plugin:
+    name: Plugin (manifests, hooks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Manifests are valid JSON
+        run: for f in .claude-plugin/*.json .mcp.json hooks/hooks.json; do jq empty "$f"; done
+      - name: Shellcheck hooks
+        run: shellcheck hooks/*.sh
+      - name: Hook prints valid JSON
+        run: CLAUDE_PLUGIN_DATA=$(mktemp -d) bash hooks/session-start.sh | jq -e '.hookSpecificOutput.additionalContext'
+      - name: Skills have front matter
+        run: for f in skills/*/SKILL.md; do head -1 "$f" | grep -qx -- '---' || { echo "$f"; exit 1; }; done
