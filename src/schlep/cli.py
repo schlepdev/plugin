@@ -1,6 +1,6 @@
 """`schlep` CLI. The Claude Code plugin's skills call this.
 
-Config: SCHLEP_API (default https://api.schlep.dev) and SCHLEP_TOKEN, or
+Config: SCHLEP_API (default https://app.schlep.dev) and SCHLEP_TOKEN, or
 ~/.config/schlep/token.
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ def _api():
     token = os.environ.get("SCHLEP_TOKEN") or (TOKEN_FILE.read_text().strip() if TOKEN_FILE.exists() else "")
     if not token:
         sys.exit("No Schlep token. Run `schlep auth <token>` first.")
-    base = os.environ.get("SCHLEP_API", "https://api.schlep.dev")
+    base = os.environ.get("SCHLEP_API", "https://app.schlep.dev")
     return httpx.Client(base_url=base, headers={"Authorization": f"Bearer {token}"}, timeout=900)
 
 
