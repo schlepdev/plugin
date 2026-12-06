@@ -17,6 +17,7 @@ Every change to Schlep is judged against this. If a change adds a step, a click,
 7. **Compliance is non-negotiable.** Claude Code is installed unmodified with Anthropic's installer. Users sign in to Claude themselves through Anthropic's own flow; Schlep never collects, stores, reads or proxies Claude credentials and never bills for Claude usage. No "Sign in with Claude" (not permitted). Say "runs Claude Code" in plain text only; never use Claude or Anthropic in our names or logos.
 8. **Everything is a file Claude can manage.** Infra (`wrangler.jsonc`, migrations), console, plugin, docs and playbooks live in the repo as plain files. No click-ops; anything done in a dashboard is written down here as a script or a step.
 9. **Ask before spending or publishing.** Claude never buys domains, upgrades plans, charges cards, sends emails or posts publicly without Blake's explicit go-ahead.
+10. **Users' data is theirs, encrypted with their keys.** Box disks, checkpoints, file transfers, share links and app secrets are encrypted with keys held on the user's devices. Commands, terminals and task traffic are end to end between the user and their box. Schlep runs only fixed, published lifecycle scripts and sees only the metadata it needs to run and bill. A feature that needs to read user content is redesigned, not exempted. Details: docs/SECURITY-MODEL.md in schlepdev/platform.
 
 ## How we measure it
 
