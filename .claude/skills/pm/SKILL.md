@@ -14,7 +14,7 @@ The backlog conventions (labels, milestones, priorities, cadence) are in `docs/P
 
 - One backlog: issues in **schlepdev/platform**, for all repos. `area:*` labels say where the work lands (platform, plugin, web, images). schlepdev/plugin is public, so never open internal issues there.
 - Milestones: `Private beta` (week 4, 2027-01-04), `Public launch` (week 8, 2027-02-01), `Later`.
-- The pinned issue titled `Roadmap` is the one-page status. Update it in place; don't open a new one.
+- The open issue titled `Roadmap` (schlepdev/platform#47) is the one-page status. Update it in place; don't open a new one.
 - GitHub is on the Free plan and GraphQL is not available to cloud sessions, so there is no Projects board. Use `gh api` REST only.
 
 ## Modes
