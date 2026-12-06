@@ -2,11 +2,12 @@
   "hooks": {
     "SessionStart": [
       {
+        "matcher": "startup|resume",
         "hooks": [
           {
             "type": "command",
-            "command": "test -s \"$HOME/.config/schlep/token\" && uv run --quiet --project \"${CLAUDE_PLUGIN_ROOT}\" schlep ls 2>/dev/null | sed '1s/^/Schlep boxes:\\n/' || true",
-            "timeout": 10
+            "command": "uv run --quiet --project \"${CLAUDE_PLUGIN_ROOT}\" schlep hint 2>/dev/null || true",
+            "timeout": 8
           }
         ]
       }
