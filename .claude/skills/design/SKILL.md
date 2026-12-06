@@ -26,4 +26,6 @@ Schlep's design goal is the north star: a running box in under two minutes and a
 
 **copy** `<screen>`: microcopy. Say what happened and what happens next, in plain words. Buttons are verbs. No sizes, prices or infrastructure details on the landing page. Errors say what to do, and never blame the user.
 
+In every mode, finish with `/brainstorm quick` on the flow you reviewed: ways to delete steps or add delight. File the best as `idea` issues (area:design).
+
 Report findings as a short list ordered by impact on steps and clarity, with the file and line for each.

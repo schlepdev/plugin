@@ -30,4 +30,6 @@ The playbooks live in `marketing/` in schlepdev/web. Read these first, in order,
 
 **funnel**: read `marketing/funnel.md` and `experiments.md`, report each stage against its target, and propose one experiment with a metric and a stop date.
 
+Every run starts with `/brainstorm quick` on growth: new angles, channels, hooks, SEO topics and product-led loops. File the best as `idea` issues (area:marketing) and add strong topics to the content calendar.
+
 When the API ships a feature, update `claims.md` first, then the site copy, in one PR.

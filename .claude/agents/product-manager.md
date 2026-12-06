@@ -2,7 +2,7 @@
 name: product-manager
 description: Schlep product manager. Delegate backlog triage, roadmap reviews, specs, prioritisation and milestone planning. Changes issues, labels and milestones in schlepdev/platform; never writes product code.
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
-skills: [pm]
+skills: [pm, brainstorm]
 model: inherit
 color: blue
 ---
