@@ -8,6 +8,7 @@ on:
 permissions:
   contents: read
   security-events: write
+  actions: read # CodeQL reads the workflow run on private repos
 jobs:
   analyze:
     runs-on: ubuntu-latest
@@ -16,4 +17,21 @@ jobs:
       - uses: github/codeql-action/init@v4
         with:
           languages: actions
+      # Code scanning uploads need GitHub Advanced Security on private repos (not on GitHub Free).
+      # While the repo is private, keep the results here and fail on error-level findings instead.
       - uses: github/codeql-action/analyze@v4
+        with:
+          upload: ${{ github.event.repository.visibility == 'public' && 'always' || 'never' }}
+          output: sarif-results
+      - name: Fail on error-level findings (private repo)
+        if: github.event.repository.visibility != 'public'
+        run: |
+          n=$(jq '[.runs[].results[]? | select(.level == "error")] | length' sarif-results/*.sarif | paste -sd+ | bc)
+          jq -r '.runs[].results[]? | select(.level == "error") | "\(.ruleId): \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) \(.message.text)"' sarif-results/*.sarif
+          echo "error-level findings: $n"
+          [ "$n" -eq 0 ]
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event.repository.visibility != 'public'
+        with:
+          name: codeql-sarif
+          path: sarif-results
