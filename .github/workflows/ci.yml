@@ -22,5 +22,35 @@ jobs:
         run: CLAUDE_PLUGIN_DATA=$(mktemp -d) bash hooks/session-start.sh | jq -e '.hookSpecificOutput.additionalContext'
       - name: Key script round trip
         run: bash test/schlep-key.test.sh
+      - name: SessionStart hook behaviour
+        run: bash test/session-start.test.sh
+      - name: Manifests agree
+        run: bash test/manifests.test.sh
       - name: Skills have front matter
         run: for f in skills/*/SKILL.md; do head -1 "$f" | grep -qx -- '---' || { echo "$f"; exit 1; }; done
+
+  install:
+    name: Real install with the claude CLI (no API key)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DISABLE_AUTOUPDATER: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: claude plugin validate
+        run: claude plugin validate .
+      - name: Marketplace add, install, MCP server listed and asking for sign-in
+        run: |
+          export HOME="$(mktemp -d)"; cd "$HOME"
+          claude plugin marketplace add "$GITHUB_WORKSPACE" | tee add.log
+          grep -q "Successfully added marketplace: schlep" add.log
+          claude plugin install schlep@schlep | tee install.log
+          grep -q "Successfully installed plugin: schlep@schlep" install.log
+          claude plugin list | tee list.log
+          grep -q "schlep@schlep" list.log
+          claude mcp list | tee mcp.log
+          grep -q "plugin:schlep:schlep: https://app.schlep.dev/mcp (HTTP)" mcp.log
