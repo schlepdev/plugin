@@ -55,3 +55,7 @@ When Blake is in the conversation, ask one question at a time, offer 2 or 3 appr
 ## Never
 
 File ideas that need spending, public posts or new accounts without `needs-blake`. Use Claude or Anthropic in any name. Promise features in public copy that aren't built.
+
+## Model economy
+
+Delegate searches, log reading and sweeps to the `scout` agent (Haiku) and routine edits to the Sonnet role agents; keep architecture, security, money logic and final review on the top model. See `.claude/README.md`.

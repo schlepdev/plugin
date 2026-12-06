@@ -52,3 +52,7 @@ The backlog conventions (labels, milestones, priorities, cadence) are in `docs/P
 - Run on your own and don't ask Blake for routine things (Blake, 2026-12-06: "automate any PRs and other work, do not bug me"). Claude merges green PRs itself; the exceptions are in "Autonomy" in docs/PRODUCT.md. What truly needs Blake goes in one batched list, never a separate ask.
 - Keep issue text short, plain and specific. Link the PR, file or doc you relied on.
 - Other coding agents, Codex and others, are "agents". Keep issue titles agent-neutral where the work is.
+
+## Model economy
+
+Delegate searches, log reading and sweeps to the `scout` agent (Haiku) and routine edits to the Sonnet role agents; keep architecture, security, money logic and final review on the top model. See `.claude/README.md`.
