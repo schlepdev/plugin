@@ -1,0 +1,8 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: schlep
+      POSTGRES_PASSWORD: schlep
+      POSTGRES_DB: schlep
+    ports: ["5432:5432"]
