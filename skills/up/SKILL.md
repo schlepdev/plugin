@@ -14,7 +14,10 @@ Goal: from request to a box working on the user's task, with at most one questio
 4. Call `up` with label (default `main`), repo_url, branch, setup and cache_dirs.
 5. First box only: Claude Code on the box needs the user's own Anthropic sign-in. Open `https://app.schlep.dev/terminal/<label>` for them (`open` on macOS, `xdg-open` on Linux, `start` on Windows) and say in one line: "Type /login in that tab to sign in to Claude, then /rc." Never handle their codes.
 6. Poll `box_stats` every ~10 s, up to 3 min, until `bootstrap` is `ready`. On `failed`, read `tail -50 ~/.schlep-bootstrap.log` with `exec`, fix it, update `.schlep.toml`.
-7. Size to the work: before a heavy job (big builds, full test suites, several parallel tasks) call `scale` to raise the ceiling, and lower it afterwards. Mention it in one line; don't ask.
+7. Manage the box yourself, mentioning changes in one line without asking:
+   - `scale`: raise the compute ceiling before heavy work (big builds, full test suites, parallel tasks), lower it afterwards.
+   - `lifecycle`: `stay_awake_hours` before an unattended or long job, shorter `idle_minutes` for quick one-off work, longer while the user is actively iterating on the box. Checkpoint-before-sleep stays on unless the user says otherwise.
+   - Never set `delete_after_days` or delete a box without the user's explicit yes.
 8. Hand-off: if a task is in progress, offer once: "Box is ready. Hand this task to it and keep going while you're away?" If yes:
    - Commit local changes to a new branch `schlep/<short-task-name>` and push it.
    - Call `run_task` with a self-contained prompt (goal, context, done-criteria, "commit and push to <branch> when done") and that branch. Each task gets its own git worktree, so several can run at once.
