@@ -8,10 +8,10 @@ Launch plan: https://claude.ai/artifact/6H7dxjNnZKThKsK2dA3fGv
 Paste into Claude Code:
 
 ```text
-Set me up with Schlep (schlep.dev) so you can run my work on a cloud box: run `claude plugin marketplace add drksci/schlep`, `claude plugin install schlep@schlep` and `claude mcp login plugin:schlep:schlep`, then start my first box.
+Set me up with Schlep (schlep.dev) so you can run my work on a cloud box: run `claude plugin marketplace add schlepdev/schlep`, `claude plugin install schlep@schlep` and `claude mcp login plugin:schlep:schlep`, then start my first box.
 ```
 
-Or type it yourself: `/plugin install schlep --marketplace drksci/schlep`.
+Or type it yourself: `/plugin install schlep --marketplace schlepdev/schlep`.
 
 ## Layout
 

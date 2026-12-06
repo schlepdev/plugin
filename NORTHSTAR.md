@@ -41,7 +41,7 @@ Every change to Schlep is judged against this. If a change adds a step, a click,
 ## The copy-paste start
 
 ```text
-Set me up with Schlep (schlep.dev) so you can run my work on a cloud box: run `claude plugin marketplace add drksci/schlep`, `claude plugin install schlep@schlep` and `claude mcp login plugin:schlep:schlep`, then start my first box.
+Set me up with Schlep (schlep.dev) so you can run my work on a cloud box: run `claude plugin marketplace add schlepdev/schlep`, `claude plugin install schlep@schlep` and `claude mcp login plugin:schlep:schlep`, then start my first box.
 ```
 
 Needs nothing but Claude Code: no Python, Node or uvx. The login opens one browser tab (Continue with GitHub; returning users skip it). If Claude Code asks to reload plugins, `/reload-plugins --force` once. Then the `up` skill detects the repo (server side), starts the box and opens its terminal for the user's own `/login` to Claude.
