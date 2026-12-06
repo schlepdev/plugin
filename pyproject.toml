@@ -1,7 +1,11 @@
 [project]
 name = "schlep"
 version = "0.0.1"
-description = "Persistent cloud boxes for Claude Code power users"
+description = "Schlep: persistent, pay-as-you-go cloud boxes that run Claude Code. CLI and onboarding."
+readme = "PYPI.md"
+license = { text = "Proprietary" }
+authors = [{ name = "drksci" }]
+urls = { Homepage = "https://schlep.dev" }
 requires-python = ">=3.11"
 dependencies = ["httpx>=0.27"]
 
@@ -27,3 +31,6 @@ packages = ["src/schlep"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/schlep", "PYPI.md", "pyproject.toml"]
