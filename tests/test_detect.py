@@ -22,6 +22,7 @@ def test_python_uv_repo(tmp_path):
     assert d.repo_url == "https://github.com/acme/app.git"
     assert d.languages == ["python"] and d.package_managers == ["uv"]
     assert d.setup == ["uv sync"]
+    assert d.cache_dirs == ["~/.cache/uv"]
     assert d.test_command == "pytest"
     assert d.env_var_names == ["DATABASE_URL", "API_KEY"]
     assert "secret" not in json.dumps(d.to_dict())  # values are never read
@@ -58,4 +59,4 @@ def test_cli_dry_run(tmp_path, capsys):
     main(["up", "--path", str(root), "--dry-run", "--size", "large"])
     body = json.loads(capsys.readouterr().out)
     assert body == {"label": "main", "size": "large", "repo_url": "https://github.com/acme/app.git",
-                    "branch": "main", "setup": ["go mod download"]}
+                    "branch": "main", "setup": ["go mod download"], "cache_dirs": ["~/go/pkg/mod"]}

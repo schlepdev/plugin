@@ -1,17 +1,14 @@
 ---
 name: login
-description: First-time sign-in on a Schlep box. Opens a shell so the user signs in to Claude Code and GitHub themselves.
+description: Connect Schlep and sign in to Claude Code on a box. Use for first-time setup or when schlep tools say "not signed in".
 ---
 
 # Schlep login
 
-Tell the user to run these themselves, in their own terminal, because sign-in must go through Anthropic's and GitHub's own flows and Schlep never handles the credentials:
+Two separate sign-ins, both done by the user in official flows:
 
-```
-fly sprites console <box name from `uv run --quiet --project "${CLAUDE_PLUGIN_ROOT}" schlep ls`>
-claude          # then /login, choose subscription or API key
-gh auth login   # for private repos
-claude remote-control   # optional: drive the box from claude.ai or the mobile app
-```
+1. **Schlep account** (if `~/.config/schlep/token` is missing): run `uv run --quiet --project "${CLAUDE_PLUGIN_ROOT}" schlep login`. The browser opens; the user clicks Continue with GitHub, then Approve. Nothing to copy or paste.
+2. **Claude Code on the box** (first box only): the user opens a shell on the box and runs `claude`, then `/login`, and completes Anthropic's own sign-in (subscription or API key). Optionally `claude remote-control` to drive the box from claude.ai or the phone.
+   Box shell: `schlep shell` (coming in the next release; until then the user can't reach the box shell directly, so tell them it's pending).
 
-Do not run these commands for the user and do not ask for tokens or passwords.
+Never run the Claude sign-in for the user, never ask for tokens, and never read ~/.claude.

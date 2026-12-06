@@ -16,14 +16,51 @@ from . import detect as det
 TOKEN_FILE = Path.home() / ".config" / "schlep" / "token"
 
 
+def _base() -> str:
+    return os.environ.get("SCHLEP_API", "https://app.schlep.dev").rstrip("/")
+
+
+def _token() -> str:
+    return os.environ.get("SCHLEP_TOKEN") or (TOKEN_FILE.read_text().strip() if TOKEN_FILE.exists() else "")
+
+
+def _save_token(token: str) -> None:
+    TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
+    TOKEN_FILE.write_text(token.strip() + "\n")
+    TOKEN_FILE.chmod(0o600)
+
+
+def device_login(open_browser: bool = True, timeout: int = 600) -> str:
+    """Browser sign-in: show a code, open the console, wait for Approve. Returns the API key."""
+    import time
+    import webbrowser
+
+    import httpx
+
+    with httpx.Client(base_url=_base(), timeout=30) as http:
+        start = http.post("/auth/device/start").json()
+        url = start["verification_uri_complete"]
+        print(f"Opening {url}\nConfirm the code {start['user_code']} in your browser.", file=sys.stderr, flush=True)
+        if open_browser:
+            webbrowser.open(url)
+        deadline = time.time() + min(timeout, start.get("expires_in", 600))
+        while time.time() < deadline:
+            time.sleep(start.get("interval", 2))
+            r = http.post("/auth/device/poll", json={"device_code": start["device_code"]}).json()
+            if r["status"] == "approved":
+                _save_token(r["token"])
+                print("Signed in. Key saved to ~/.config/schlep/token", file=sys.stderr)
+                return r["token"]
+            if r["status"] == "expired":
+                break
+    sys.exit("Sign-in timed out. Run `schlep login` again.")
+
+
 def _api():
     import httpx
 
-    token = os.environ.get("SCHLEP_TOKEN") or (TOKEN_FILE.read_text().strip() if TOKEN_FILE.exists() else "")
-    if not token:
-        sys.exit("No Schlep token. Run `schlep auth <token>` first.")
-    base = os.environ.get("SCHLEP_API", "https://app.schlep.dev")
-    return httpx.Client(base_url=base, headers={"Authorization": f"Bearer {token}"}, timeout=900)
+    token = _token() or device_login()
+    return httpx.Client(base_url=_base(), headers={"Authorization": f"Bearer {token}"}, timeout=900)
 
 
 def _check(r):
@@ -52,6 +89,7 @@ def cmd_up(a):
         "repo_url": cfg.get("repo", d.repo_url),
         "branch": cfg.get("branch", d.branch),
         "setup": cfg.get("setup", d.setup),
+        "cache_dirs": cfg.get("caches", d.cache_dirs),
     }
     if a.dry_run:
         print(json.dumps(body, indent=2))
@@ -87,10 +125,25 @@ def cmd_me(a):
 
 
 def cmd_auth(a):
-    TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
-    TOKEN_FILE.write_text(a.token.strip() + "\n")
-    TOKEN_FILE.chmod(0o600)
+    _save_token(a.token)
     print(f"saved token to {TOKEN_FILE}")
+
+
+def cmd_login(a):
+    if _token() and not a.force:
+        print("Already signed in. Use --force to sign in again.")
+        return
+    device_login(open_browser=not a.no_browser)
+
+
+def cmd_header(a):
+    """For the plugin's MCP headersHelper: prints auth headers as JSON, or {} when signed out."""
+    t = _token()
+    print(json.dumps({"Authorization": f"Bearer {t}"} if t else {}))
+
+
+def cmd_stats(a):
+    print(json.dumps(_check(_api().get(f"/v1/boxes/{a.label}/stats")), indent=2))
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -119,6 +172,14 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("label", nargs="?", default="main")
     s.add_argument("--comment")
     s.set_defaults(fn=cmd_checkpoint)
+    s = sub.add_parser("login", help="sign in through the browser (one click)")
+    s.add_argument("--force", action="store_true")
+    s.add_argument("--no-browser", action="store_true")
+    s.set_defaults(fn=cmd_login)
+    sub.add_parser("header", help="print MCP auth headers as JSON").set_defaults(fn=cmd_header)
+    s = sub.add_parser("stats", help="live box health")
+    s.add_argument("label", nargs="?", default="main")
+    s.set_defaults(fn=cmd_stats)
     s = sub.add_parser("auth", help="save your Schlep API token")
     s.add_argument("token")
     s.set_defaults(fn=cmd_auth)

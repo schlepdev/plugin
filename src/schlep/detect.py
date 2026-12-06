@@ -44,6 +44,12 @@ MARKERS: list[tuple[str, str, str, str]] = [
     ("mix.lock", "elixir", "mix", "mix deps.get"),
 ]
 
+CACHE_DIRS = {
+    "uv": "~/.cache/uv", "pip": "~/.cache/pip", "poetry": "~/.cache/pypoetry", "pipenv": "~/.cache/pipenv",
+    "npm": "~/.npm", "pnpm": "~/.local/share/pnpm/store", "yarn": "~/.cache/yarn", "bun": "~/.bun/install/cache",
+    "cargo": "~/.cargo/registry", "go": "~/go/pkg/mod", "bundler": "~/.gem", "composer": "~/.cache/composer", "mix": "~/.hex",
+}
+
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "target", "dist", "build", "__pycache__"}
 
 
@@ -54,6 +60,7 @@ class Detected:
     languages: list[str] = field(default_factory=list)
     package_managers: list[str] = field(default_factory=list)
     setup: list[str] = field(default_factory=list)
+    cache_dirs: list[str] = field(default_factory=list)
     test_command: str | None = None
     uses_docker: bool = False
     devcontainer: bool = False
@@ -150,6 +157,8 @@ def detect(root: str | Path = ".") -> Detected:
             d.languages.append(lang)
             d.package_managers.append(pm)
             d.setup.append(cmd)
+            if pm in CACHE_DIRS:
+                d.cache_dirs.append(CACHE_DIRS[pm])
 
     tv = root / ".tool-versions"
     if tv.exists():
@@ -228,6 +237,7 @@ def dump_config(d: Detected) -> str:
     lines.append("setup = [" + ", ".join(q(s) for s in d.setup) + "]")
     if d.test_command:
         lines.append(f"test = {q(d.test_command)}")
+    lines.append("caches = [" + ", ".join(q(s) for s in d.cache_dirs) + "]")
     lines.append(f"docker = {'true' if d.uses_docker else 'false'}")
     lines.append("env = [" + ", ".join(q(s) for s in d.env_var_names) + "]")
     if d.tool_versions:

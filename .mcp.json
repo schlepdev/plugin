@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "schlep": {
+      "type": "http",
+      "url": "${SCHLEP_API:-https://app.schlep.dev}/mcp",
+      "headersHelper": "uv run --quiet --project \"${CLAUDE_PLUGIN_ROOT}\" schlep header"
+    }
+  }
+}
