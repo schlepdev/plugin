@@ -2,22 +2,14 @@
 
 Read [NORTHSTAR.md](NORTHSTAR.md) first; it decides trade-offs.
 
-## Flow
+1. Branch from `main` (`feat/...`, `fix/...`). Never push to `main` directly.
+2. Open a pull request with a [Conventional Commits](https://www.conventionalcommits.org) title (`feat(skills): ...`, `fix(hooks): ...`). It becomes the squash commit and the changelog line.
+3. CI must pass (manifests, shellcheck, hook output, skill front matter) and a code owner must approve.
+4. Squash-merge. release-please keeps a release PR open; merging it tags `vX.Y.Z` and bumps `.claude-plugin/plugin.json`. Users get it through `claude plugin marketplace update`.
 
-1. Branch from `main` (`feat/...`, `fix/...`). Never push to `main` directly; it is protected.
-2. Open a pull request. The title must follow [Conventional Commits](https://www.conventionalcommits.org) (`feat(platform): ...`, `fix(plugin): ...`); it becomes the squash commit and the changelog line. `feat` bumps minor, `fix` bumps patch, `!` marks a breaking change.
-3. CI must pass (typecheck, lint, tests, console build, wrangler dry-run, migrations, plugin checks, CodeQL) and a code owner must approve.
-4. Squash-merge. `main` deploys to staging automatically.
-5. release-please keeps a release PR open. Merging it tags `vX.Y.Z`, which deploys to production after a required approval.
-
-## Local checks
+## Try it locally
 
 ```bash
-cd platform && npm ci && (cd web && npm ci)
-npm run check            # typecheck + lint + tests
-npm run db:migrate:local && npx wrangler dev
+claude plugin marketplace add ./ && claude plugin install schlep@schlep
+SCHLEP_API=http://localhost:8787 claude     # against a local platform (see schlepdev/platform)
 ```
-
-## Database migrations
-
-Add a new numbered file in `platform/migrations/`; never edit one that has shipped. Migrations must be additive (add tables or columns with defaults) so the previous Worker version keeps working while a deploy rolls out.

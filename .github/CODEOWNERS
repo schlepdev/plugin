@@ -1,5 +1,4 @@
 # Every change needs an owner's review (enforced by branch protection on main).
 *                       @roland-id-au
-/platform/migrations/   @roland-id-au
-/platform/src/billing.ts @roland-id-au
+/hooks/                 @roland-id-au
 /.github/               @roland-id-au

@@ -1,12 +1,11 @@
 ## What and why
 
 ## How it was tested
-- [ ] `cd platform && npm run check`
-- [ ] Tried locally with `wrangler dev` (fake provider) where behaviour changed
+- [ ] Installed locally with `claude plugin marketplace add ./` and tried the changed skill or hook
+- [ ] CI plugin checks pass (manifests, shellcheck, hook output)
 
 ## Checklist
 - [ ] Follows NORTHSTAR.md (no new user steps, prompts or settings without a strong reason)
-- [ ] Migrations are additive and safe to run on a live database
-- [ ] No secrets, tokens or credentials in code, logs or tests; nothing reads `~/.claude`
-- [ ] Money stays in integer micro-dollars; user data is never deleted for non-payment
+- [ ] Skills stay short and call MCP tools; anything smart lives in schlepdev/platform
+- [ ] Nothing reads `~/.claude`, `.env` or other secrets
 - [ ] User-facing change noted in the PR title (it becomes the changelog line)
