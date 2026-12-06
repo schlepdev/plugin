@@ -35,3 +35,10 @@ To copy a file to or from a box, use the `schlep` MCP tool `transfer` with the p
 - Upload: call `transfer` with `direction: "up"`, `path` on the box, then run `schlep-file.sh up <url> <box_pubkey> <local file>` with the values it returns.
 - Download: run `schlep-file.sh key` and pass its `pubkey` as `client_pubkey` to `transfer` with `direction: "down"`, then run `schlep-file.sh down <url> <sealed> <size> <local file>`.
 
+
+## Credit
+
+- A box with `transient: true` is a starter box. Tell the user once: work is autosaved and pushed to a `schlep/autosave-*` branch, the box is removed an hour after it sleeps or its credit runs out, and adding credit keeps it.
+- If `up` says free starter credit is used up for today or for now, pass the message on as it is (it says when it comes back and how to add credit) and keep working locally.
+- If the user has a Schlep code, call the `schlep` MCP tool `redeem_code` with it.
+- If `account` shows `deletion_notices`, tell the user straight away which box and when, and that any credit keeps it.
