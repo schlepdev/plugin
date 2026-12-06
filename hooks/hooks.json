@@ -3,13 +3,7 @@
     "SessionStart": [
       {
         "matcher": "startup|resume",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "uv run --quiet --project \"${CLAUDE_PLUGIN_ROOT}\" schlep hint 2>/dev/null || true",
-            "timeout": 8
-          }
-        ]
+        "hooks": [{ "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\"", "timeout": 5 }]
       }
     ]
   }

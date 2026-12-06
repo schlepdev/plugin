@@ -9,7 +9,7 @@ description: Tune a Schlep box for cost and speed. Use when the user asks to opt
 2. Show the advice as a short table. Recommend, don't lecture.
 3. Apply only what the user accepts:
    - prune caches / free disk: `checkpoint` first (comment "before cleanup"), then `exec` the given command.
-   - move to a smaller or larger size: checkpoint, then tell the user resizing is coming soon and note the saving.
+   - compute: call `scale` yourself to lower the ceiling on a quiet box or raise it for heavy work; billing follows actual use either way.
    - checkpoint and sleep: `checkpoint` then `sleep`.
    - fix setup: read the log via `exec` and propose a fix to `.schlep.toml`.
 4. Report what changed and the expected saving per running hour.

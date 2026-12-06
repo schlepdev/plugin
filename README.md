@@ -3,14 +3,22 @@
 Persistent, pay-as-you-go cloud boxes that run Claude Code, driven from a Claude Code plugin.
 Launch plan: https://claude.ai/artifact/6H7dxjNnZKThKsK2dA3fGv
 
+## Install
+
+Paste into Claude Code:
+
+```text
+Set me up with Schlep (schlep.dev) so you can run my work on a cloud box: run `claude plugin marketplace add drksci/schlep`, `claude plugin install schlep@schlep` and `claude mcp login plugin:schlep:schlep`, then start my first box.
+```
+
+Or type it yourself: `/plugin install schlep --marketplace drksci/schlep`.
+
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `.claude-plugin/`, `skills/` | The `schlep` Claude Code plugin (`/schlep:up`, `ls`, `login`, `sleep`, `down`) |
-| `src/schlep/detect.py` | Autodetects repo, stack, setup, tests, Docker, env var names; picks a box size |
-| `src/schlep/cli.py` | `schlep` CLI the skills call |
-| `platform/` | Cloudflare Worker (Hono + D1): API, GitHub sign-in, Stripe prepaid credits, cron metering, Fly Sprites calls |
+| `.claude-plugin/`, `skills/`, `hooks/`, `.mcp.json` | The `schlep` Claude Code plugin: skills, a bash SessionStart hook and the remote MCP server. Nothing to install locally |
+| `platform/` | Cloudflare Worker (Hono + D1): MCP with OAuth, REST, repo detection, GitHub sign-in, Stripe prepaid credits, usage metering, self-scaling, Fly Sprites calls |
 | `platform/web/` | Console (React + Tailwind + shadcn/ui), served as Worker static assets |
 
 Everything runs on Cloudflare's free tier: Workers (100k requests/day), D1 (5M reads, 100k writes/day), one cron every 5 minutes. Users' boxes run on Fly Sprites, paid from their prepaid credit.
@@ -18,20 +26,17 @@ Everything runs on Cloudflare's free tier: Workers (100k requests/day), D1 (5M r
 ## Run locally
 
 ```bash
-uv venv && uv pip install -e '.[dev]'      # CLI + detect
 cd platform && npm i && (cd web && npm i)
 npm run build:web
 npm run db:migrate:local
 npx wrangler dev --test-scheduled          # API + console on :8787, fake box provider
-# open http://localhost:8787/auth/dev?login=me, create a key under API keys, then:
-export SCHLEP_API=http://localhost:8787 SCHLEP_TOKEN=<key>
-schlep detect && schlep up
+# Point the plugin at it: SCHLEP_API=http://localhost:8787 claude, then /mcp to sign in (dev login, no GitHub app needed)
 curl "localhost:8787/__scheduled?cron=*/5+*+*+*+*"   # run metering once
 ```
 
 Console dev with hot reload: `cd platform/web && npm run dev` (proxies `/v1` and `/auth` to :8787).
 
-Tests: `pytest` (CLI, detect) and `cd platform && npm test && npx tsc --noEmit`.
+Tests: `cd platform && npm test && npx tsc --noEmit`.
 
 ## Deploy (once accounts exist)
 
