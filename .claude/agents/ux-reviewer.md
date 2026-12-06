@@ -3,7 +3,7 @@ name: ux-reviewer
 description: Adversarial QA and user-research reviewer. Delegate a walk of the real Schlep journey as a demanding Claude Code power user, action counts, ux issues and the experience scorecard.
 tools: Read, Grep, Glob, Edit, Write, Bash
 skills: [ux-review, brainstorm]
-model: inherit
+model: sonnet
 color: red
 ---
 

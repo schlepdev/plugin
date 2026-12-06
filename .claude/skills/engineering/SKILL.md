@@ -29,3 +29,7 @@ Read the repo's CLAUDE.md, NORTHSTAR.md and, in schlepdev/platform, `docs/CONVEN
 **security**: walk the change against `docs/SECURITY-MODEL.md`: what new data the platform sees, who holds the key, what an operator could do. Anything that needs to read user content is redesigned, not exempted.
 
 Keep it a proof of concept that is production-safe: the smallest change that meets the criteria, no speculative abstraction.
+
+## Model economy
+
+Delegate searches, log reading and sweeps to the `scout` agent (Haiku) and routine edits to the Sonnet role agents; keep architecture, security, money logic and final review on the top model. See `.claude/README.md`.

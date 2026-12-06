@@ -31,3 +31,7 @@ Persona: a Claude Code power user who expects Schlep to just work and be a pleas
 ## Ideas
 
 End every run with `/brainstorm quick` on the stages you walked: ways to delete a step or add delight. File the best as `idea` issues (with `ux` when they fix a finding).
+
+## Model economy
+
+Delegate searches, log reading and sweeps to the `scout` agent (Haiku) and routine edits to the Sonnet role agents; keep architecture, security, money logic and final review on the top model. See `.claude/README.md`.

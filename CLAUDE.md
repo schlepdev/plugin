@@ -9,4 +9,6 @@ Read [NORTHSTAR.md](NORTHSTAR.md) first. Its rules decide trade-offs in this rep
 
 ## Roles
 
+Model economy (Blake 2026-12-06): delegate searches, logs and sweeps to the `scout` agent (Haiku), routine coding, docs and copy to the Sonnet role agents; keep architecture, security, money logic and final review on the top model. See `.claude/README.md`.
+
 `.claude/skills` has `/pm`, `/marketing`, `/design` and `/engineering` (agents in `.claude/agents`), synced from schlepdev/platform. Work in the role the task needs. All backlog issues live in schlepdev/platform (docs/PRODUCT.md there).

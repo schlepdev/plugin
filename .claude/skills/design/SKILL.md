@@ -29,3 +29,7 @@ Schlep's design goal is the north star: a running box in under two minutes and a
 In every mode, finish with `/brainstorm quick` on the flow you reviewed: ways to delete steps or add delight. File the best as `idea` issues (area:design).
 
 Report findings as a short list ordered by impact on steps and clarity, with the file and line for each.
+
+## Model economy
+
+Delegate searches, log reading and sweeps to the `scout` agent (Haiku) and routine edits to the Sonnet role agents; keep architecture, security, money logic and final review on the top model. See `.claude/README.md`.

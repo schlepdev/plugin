@@ -3,7 +3,7 @@ name: designer
 description: Schlep product designer (UX and UI). Delegate step counts, flow design, console or landing UI reviews and microcopy. Use before building any user-facing flow.
 tools: Read, Grep, Glob, Edit, Write, Bash
 skills: [design, brainstorm]
-model: inherit
+model: sonnet
 color: purple
 ---
 
