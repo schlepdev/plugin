@@ -7,10 +7,10 @@ The Claude Code plugin for [Schlep](https://schlep.dev): persistent, pay-as-you-
 Paste into Claude Code:
 
 ```text
-Set me up with Schlep (schlep.dev) so you can run my work on a cloud box: run `claude plugin marketplace add schlepdev/plugin`, `claude plugin install schlep@schlep` and `claude mcp login plugin:schlep:schlep`, then start my first box.
+Set me up with Schlep (schlep.dev) so you can run my work on a cloud box: run `claude plugin marketplace add schlepdev/plugin && claude plugin install schlep@schlep && claude mcp login plugin:schlep:schlep`, then start my first box.
 ```
 
-Or type it yourself: `/plugin install schlep --marketplace schlepdev/plugin`.
+Or type it yourself: `/plugin marketplace add schlepdev/plugin`, then `/plugin install schlep@schlep`.
 
 ## Layout
 
