@@ -49,6 +49,6 @@ The backlog conventions (labels, milestones, priorities, cadence) are in `docs/P
 ## Rules
 
 - Never create spending, public posts, emails, accounts or production deploys. Label them `needs-blake` and ask.
-- Claude may merge its own green PRs. Blake merges release PRs.
+- Run on your own and don't ask Blake for routine things (Blake, 2026-12-06: "automate any PRs and other work, do not bug me"). Claude merges green PRs itself; the exceptions are in "Autonomy" in docs/PRODUCT.md. What truly needs Blake goes in one batched list, never a separate ask.
 - Keep issue text short, plain and specific. Link the PR, file or doc you relied on.
 - Other coding agents, Codex and others, are "agents". Keep issue titles agent-neutral where the work is.

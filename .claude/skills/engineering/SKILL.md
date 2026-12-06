@@ -24,7 +24,7 @@ Read the repo's CLAUDE.md, NORTHSTAR.md and, in schlepdev/platform, `docs/CONVEN
 - Billing never depends on anything inside the user's box.
 - No new user step, prompt or setting without a reason in the PR.
 
-**ship**: branch, Conventional Commit PR title (`feat(platform): ...`), fill the PR template, link the issue (`Closes schlepdev/platform#N`). Claude may squash-merge its own PR once CI is green. Release PRs and the first production deploy are Blake's.
+**ship**: branch, Conventional Commit PR title (`feat(platform): ...`), fill the PR template, link the issue (`Closes schlepdev/platform#N`). Then drive it to merged yourself (Blake, 2026-12-06: "automate any PRs and other work, do not bug me"): fix red CI, answer review bots, and squash-merge as soon as CI is green, in all three repos. Never ask Blake to merge. See "Autonomy" in docs/PRODUCT.md for the few exceptions and what to do if a merge is blocked.
 
 **security**: walk the change against `docs/SECURITY-MODEL.md`: what new data the platform sees, who holds the key, what an operator could do. Anything that needs to read user content is redesigned, not exempted.
 
