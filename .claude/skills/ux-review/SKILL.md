@@ -24,7 +24,7 @@ Persona: a Claude Code power user who expects Schlep to just work and be a pleas
 ## Output
 
 - One issue per finding in schlepdev/platform, label `ux` plus `type:*`, `area:*` and `priority:p0-p3`. Body: what the user hits, why it breaks rule 1, a concrete fix, acceptance. Search open `ux` issues first and comment instead of duplicating.
-- Fix small copy and skill-wording issues yourself in a PR (Conventional Commit title). Merge green platform/plugin PRs; web PRs deploy the site, so leave them for Blake.
+- Fix small copy and skill-wording issues yourself in a PR (Conventional Commit title) and merge it once CI is green, in any repo (web too: copy lint and CI must pass, and claims.md rules still apply). Never ask Blake to merge.
 - Update `docs/UX-SCORECARD.md`: add a dated column, keep the scores honest (1 = broken, 5 = delightful), and recount the first-run action table.
 - Avoid code another open PR owns; comment on that PR instead.
 
