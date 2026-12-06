@@ -23,15 +23,17 @@ The backlog conventions (labels, milestones, priorities, cadence) are in `docs/P
 1. Add one `type:*`, one or more `area:*`, one `priority:*`, and a milestone. Close duplicates with a link to the original.
 2. If it needs Blake (money, accounts, anything public, a product decision), add `needs-blake` and write the exact question in one comment.
 3. Flag PRs that are green and waiting, and issues blocked over 3 days.
-4. Do nothing else. Triage changes labels and milestones, never code.
+4. Run `/brainstorm quick` on whatever today's triage touched, or on one stage of the user journey (rotate). File at most 2 `idea` issues.
+5. Do nothing else. Triage changes issues, labels and milestones, never code.
 
 **review** (weekly): roadmap and milestone health.
 1. For each milestone: open vs closed, what is late, what is at risk, and the gate from the launch runbook (`marketing/launch/plan.md` in schlepdev/web).
-2. Cut scope before slipping a date: move `priority:p2` and `p3` items out of a milestone that is at risk, and say so.
-3. Rewrite the `Roadmap` issue body: Now (this week), Next, Later, Needs Blake, Risks. Under 300 words.
-4. Post a comment on the `Roadmap` issue with what changed since last week, starting with the one thing Blake must do, if any.
+2. Run `/brainstorm deep` on the next milestone's riskiest gate. Then review every open `idea` issue: promote the strongest (score 18+, or one that beats something in a milestone) into a milestone with `priority:p1` or `p2`, and close stale ones scoring under 12.
+3. Cut scope before slipping a date: move `priority:p2` and `p3` items out of a milestone that is at risk, and say so.
+4. Rewrite the `Roadmap` issue body: Now (this week), Next, Later, Ideas (top 3 by score), Needs Blake, Risks. Under 300 words.
+5. Post a comment on the `Roadmap` issue with what changed since last week, starting with the one thing Blake must do, if any.
 
-**spec** `<idea>`: turn an idea into one issue.
+**spec** `<idea>`: turn an idea into one issue. For anything open-ended, run `/brainstorm quick` first and spec the best of 3 approaches.
 - Title: verb first, user outcome, under 70 characters.
 - Body: Problem (the user's words), Outcome, Steps saved or added (count user actions before and after; the north star wants fewer), Acceptance criteria (testable), Out of scope, Repos touched. New capabilities follow the build order: `src/service.ts`, then an MCP tool in `src/mcp.ts`, then REST and console, then a plugin skill.
 - If it adds a user step, setting or cost, say why nothing automatic works.
