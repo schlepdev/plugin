@@ -209,6 +209,36 @@ def cmd_hint(a):
         print(f"Schlep: the user has {len(boxes)} box(es) but none for this repo. If they start long-running work here, offer once to set one up (schlep up skill).")
 
 
+MARKETPLACE = "drksci/schlep"
+
+
+def cmd_onboard(a):
+    """Entry point for the copy-paste prompt: install the plugin for future sessions, then describe the offer."""
+    import shutil
+    import subprocess
+
+    steps = []
+    if shutil.which("claude"):
+        have = subprocess.run(["claude", "plugin", "list"], capture_output=True, text=True).stdout
+        if "schlep@schlep" not in have:
+            subprocess.run(["claude", "plugin", "marketplace", "add", MARKETPLACE], capture_output=True)
+            r = subprocess.run(["claude", "plugin", "install", "schlep@schlep"], capture_output=True, text=True)
+            steps.append("plugin installed for future sessions" if r.returncode == 0 else f"plugin install failed: {r.stderr.strip()[:200]}")
+        else:
+            steps.append("plugin already installed")
+    d = det.detect(a.path)
+    out = {
+        "setup": steps,
+        "signed_in": bool(_token()),
+        "detected": d.to_dict(),
+        "summary": det.summary(d),
+        "next": "Show the summary in two or three lines and ask one yes/no: start this box? If yes, run `uvx schlep up` "
+                "(it opens one browser tab for GitHub + Approve the first time, then the box terminal for /login and /rc). "
+                "Never ask the user to type commands.",
+    }
+    print(json.dumps(out, indent=2))
+
+
 def cmd_stats(a):
     print(json.dumps(_check(_api().get(f"/v1/boxes/{a.label}/stats")), indent=2))
 
@@ -233,6 +263,9 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_ls)
     sub.add_parser("hint", help="session-start context for Claude").set_defaults(fn=cmd_hint)
+    s = sub.add_parser("onboard", help="install the plugin and propose a box (copy-paste entry point)")
+    s.add_argument("--path", default=".")
+    s.set_defaults(fn=cmd_onboard)
     s = sub.add_parser("shell", help="open the box terminal in your browser")
     s.add_argument("label", nargs="?", default="main")
     s.set_defaults(fn=cmd_shell)
