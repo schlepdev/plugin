@@ -26,3 +26,5 @@ Goal: from request to a box working on the user's task, with at most one questio
 9. Coming back: when a task is done, `git fetch` and check out its branch (or `claude --teleport` for an interactive session). Offer to do it.
 
 Rules: never read or print secret values or credentials, and never type or relay Claude or GitHub sign-in codes for the user. Never print the Schlep root key or pass it to any tool. Only `schlep-key.sh` handles it, and only its `sealed_key` and `fingerprint` go to Schlep.
+
+Credit: every `schlep` result may carry `credit`. On `low`, commit and push work in progress on the box and keep going; on `critical` or `out` (or a 402 from `up`), use the `handoff` skill so the user's work continues on their own setup.
