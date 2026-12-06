@@ -17,8 +17,10 @@ jobs:
       - name: Manifests are valid JSON
         run: for f in .claude-plugin/*.json .mcp.json hooks/hooks.json; do jq empty "$f"; done
       - name: Shellcheck hooks
-        run: shellcheck hooks/*.sh
+        run: shellcheck hooks/*.sh scripts/*.sh test/*.sh
       - name: Hook prints valid JSON
         run: CLAUDE_PLUGIN_DATA=$(mktemp -d) bash hooks/session-start.sh | jq -e '.hookSpecificOutput.additionalContext'
+      - name: Key script round trip
+        run: bash test/schlep-key.test.sh
       - name: Skills have front matter
         run: for f in skills/*/SKILL.md; do head -1 "$f" | grep -qx -- '---' || { echo "$f"; exit 1; }; done
