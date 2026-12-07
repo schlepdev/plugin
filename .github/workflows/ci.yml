@@ -26,6 +26,8 @@ jobs:
         run: bash test/session-start.test.sh
       - name: schlep-file.sh multi-chunk round trip
         run: bash test/schlep-file.test.sh
+      - name: schlep-sync.sh tunnel and git mode
+        run: bash test/sync.test.sh
       - name: schlep.sh behaviour
         run: bash test/schlep.test.sh
       - name: Box monitor (schlep.sh watch)
