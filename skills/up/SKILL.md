@@ -38,6 +38,7 @@ Credit: every `schlep` result may carry `credit`. On `low`, commit and push work
 To copy a file to or from a box, use the `schlep` MCP tool `transfer` with the plugin's `scripts/schlep-file.sh` (end-to-end encrypted, the platform never sees the file):
 - Upload: call `transfer` with `direction: "up"`, `path` on the box, then run its `command` with the local file in place of LOCAL_FILE (the ticket is one argument; nothing to parse or quote). Parts go straight to the box in parallel, so multi-GB files are fine; for a long upload, size the box down first and back up after.
 - Download: run `schlep-file.sh key` and pass its `pubkey` as `client_pubkey` to `transfer` with `direction: "down"`, then run its `command` with the destination path in place of LOCAL_FILE.
+- Never seed the machine's repo from an uploaded `git bundle` while it can clone: give `up` the repo URL. If you must (no network path to the remote), clone the bundle, then at once `git remote set-url origin <the local repo's origin URL>` on the machine, so its schleps push to the real remote, not the bundle file.
 
 
 ## Credit
