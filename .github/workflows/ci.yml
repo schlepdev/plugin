@@ -24,6 +24,8 @@ jobs:
         run: bash test/schlep-key.test.sh
       - name: SessionStart hook behaviour
         run: bash test/session-start.test.sh
+      - name: schlep.sh behaviour
+        run: bash test/schlep.test.sh
       - name: Manifests agree
         run: bash test/manifests.test.sh
       - name: Skills have front matter
