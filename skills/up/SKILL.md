@@ -32,8 +32,8 @@ Credit: every `schlep` result may carry `credit`. On `low`, commit and push work
 ## Moving files
 
 To copy a file to or from a box, use the `schlep` MCP tool `transfer` with the plugin's `scripts/schlep-file.sh` (end-to-end encrypted, the platform never sees the file):
-- Upload: call `transfer` with `direction: "up"`, `path` on the box, then run `schlep-file.sh up <url> <box_pubkey> <local file>` with the values it returns.
-- Download: run `schlep-file.sh key` and pass its `pubkey` as `client_pubkey` to `transfer` with `direction: "down"`, then run `schlep-file.sh down <url> <sealed> <size> <local file>`.
+- Upload: call `transfer` with `direction: "up"`, `path` on the box, then run its `next` command with the local file in place of LOCAL_FILE. Parts go straight to the box in parallel, so multi-GB files are fine; for a long upload, size the box down first and back up after.
+- Download: run `schlep-file.sh key` and pass its `pubkey` as `client_pubkey` to `transfer` with `direction: "down"`, then run its `next` command the same way.
 
 
 ## Credit
