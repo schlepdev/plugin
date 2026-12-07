@@ -1,5 +1,13 @@
 {
   "name": "schlep",
-  "owner": { "name": "schlepdev" },
-  "plugins": [{ "name": "schlep", "source": "./" }]
+  "owner": {
+    "name": "schlepdev"
+  },
+  "description": "Schlep: persistent pay-as-you-go cloud boxes for your coding agent.",
+  "plugins": [
+    {
+      "name": "schlep",
+      "source": "./"
+    }
+  ]
 }

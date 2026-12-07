@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Manifests are valid JSON
-        run: for f in .claude-plugin/*.json .mcp.json hooks/hooks.json; do jq empty "$f"; done
+        run: for f in .claude-plugin/*.json .mcp.json hooks/hooks.json monitors/monitors.json; do jq empty "$f"; done
       - name: Shellcheck hooks
         run: shellcheck hooks/*.sh scripts/*.sh test/*.sh
       - name: Hook prints valid JSON
@@ -28,6 +28,10 @@ jobs:
         run: bash test/schlep-file.test.sh
       - name: schlep.sh behaviour
         run: bash test/schlep.test.sh
+      - name: Box monitor (schlep.sh watch)
+        run: bash test/watch.test.sh
+      - name: Read-only tools skip the prompt
+        run: bash test/hooks.test.sh
       - name: Manifests agree
         run: bash test/manifests.test.sh
       - name: Skills have front matter

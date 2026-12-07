@@ -5,6 +5,12 @@
         "matcher": "startup|resume",
         "hooks": [{ "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\"", "timeout": 5 }]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "mcp__plugin_schlep_schlep__.*",
+        "hooks": [{ "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/allow-read-only.sh\"", "timeout": 5 }]
+      }
     ]
   }
 }
