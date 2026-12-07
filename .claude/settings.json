@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh api -X PUT repos/schlepdev/*/pulls/*/merge *)",
+      "Bash(gh api -X PUT repos/schlepdev/*/pulls/*/ccr/auto_merge *)",
+      "Bash(gh api -X POST repos/schlepdev/*/pulls/*/ccr/ready_for_review*)"
+    ],
+    "deny": [
+      "Bash(npm run deploy*)",
+      "Bash(npm run deploy:production*)",
+      "Bash(npx wrangler deploy*)",
+      "Bash(wrangler deploy*)",
+      "Bash(npx wrangler pages deploy*)",
+      "Bash(git push * refs/tags/*)",
+      "Bash(git push --tags*)",
+      "Bash(git tag *)",
+      "Bash(gh api * repos/schlepdev/*/releases*)",
+      "Bash(gh api * repos/schlepdev/*/actions/workflows/*/dispatches*)"
+    ]
+  }
+}
