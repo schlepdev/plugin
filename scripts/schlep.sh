@@ -9,6 +9,8 @@
 #   schlep.sh tools             list every tool with its arguments
 #   schlep.sh headers           MCP headersHelper: the Authorization header if signed in, else {}
 #   schlep.sh logout            forget this machine's Schlep key
+#   schlep.sh watch             plugin monitor: prints one line when a box, its setup, a task or credit changes
+#   schlep.sh statusline        one short line from the monitor's last look (no network), for /statusline
 # The key is a Schlep API key minted for this machine by the device sign-in. It is stored mode 600
 # and never printed. Nothing here reads Claude or any other credential. Needs bash and curl.
 set -euo pipefail
@@ -57,8 +59,9 @@ status() {
   if curl -fsS -o /dev/null -H "$(auth)" "$API/v1/me" 2>/dev/null; then echo '{"signed_in":true}'; else echo '{"signed_in":false}'; fi
 }
 
-call() {
-  local tool="${1:?usage: schlep.sh call <tool> [json args]}" args="${2:-}"
+# One JSON-RPC tools/call to /mcp; prints the JSON-RPC answer (SSE or plain JSON).
+rpc() {
+  local tool="$1" args="${2:-}"
   [ -n "$args" ] || args='{}'
   [[ "$tool" =~ ^[a-z_]+$ ]] || die "bad tool name"
   local out
@@ -66,13 +69,98 @@ call() {
     curl -sS --max-time "${SCHLEP_TIMEOUT:-900}" -A schlep.sh -X POST "$API/mcp" -H "$(auth)" -H 'content-type: application/json' \
       -H 'accept: application/json, text/event-stream' --data-binary @-)" || die "could not reach $API (set SCHLEP_TIMEOUT for long commands)"
   # Streamable HTTP may answer as SSE: keep the JSON payload either way.
-  out="$(printf '%s\n' "$out" | sed -n 's/^data: //p; /^{/p' | tail -1)"
+  printf '%s\n' "$out" | sed -n 's/^data: //p; /^{/p' | tail -1
+}
+
+call() {
+  local tool="${1:?usage: schlep.sh call <tool> [json args]}" out
+  out="$(rpc "$tool" "${2:-}")" || { printf '%s\n' "$out"; exit 1; }
   # Print the tool's own result text, not the JSON-RPC envelope; without jq, the raw answer.
   if command -v jq >/dev/null; then
     printf '%s' "$out" | jq -r 'if .error then "error: " + .error.message elif .result.isError then "error: " + (.result.content[0].text // "") else ([.result.content[]?.text] | join("\n")) end' 2>/dev/null || printf '%s\n' "$out"
   else
     printf '%s\n' "$out"
   fi
+}
+
+# Plugin monitor (monitors/monitors.json). Every line it prints reaches Claude as a notification, so it
+# prints only changes: a box waking or sleeping, setup finishing or failing, a background task ending,
+# credit running low. Polls fast only while something is happening and stops after about an hour of
+# nothing, so an open session costs the platform almost nothing. One watcher per machine. Needs jq.
+watch() {
+  command -v jq >/dev/null || exit 0
+  local data="${CLAUDE_PLUGIN_DATA:-$DIR}" quiet=0 unsigned=0 first=1 r busy boxes label status vault out
+  mkdir -p "$data" "$DIR"
+  local lock="$data/watch.pid" prev="$data/watch.state" cur="$data/watch.state.new"
+  if [ -s "$lock" ] && kill -0 "$(cat "$lock")" 2>/dev/null; then exit 0; fi
+  echo $$ > "$lock"
+  # shellcheck disable=SC2064 # expand now: the locals are gone when the trap runs
+  trap "rm -f $(printf '%q %q' "$lock" "$cur")" EXIT
+  : > "$prev"
+  SCHLEP_TIMEOUT=30
+  while :; do
+    busy=0
+    r="$(rpc list_boxes '{}' 2>/dev/null)" || r=""
+    if ! printf '%s' "$r" | jq -e '.result.structuredContent' >/dev/null 2>&1; then
+      # Not signed in yet (or offline): wait for the device sign-in, give up after about 20 minutes.
+      unsigned=$((unsigned + 1)); [ "$unsigned" -gt 40 ] && exit 0
+      sleep "${SCHLEP_WATCH_WAIT:-30}"; continue
+    fi
+    unsigned=0
+    : > "$cur"
+    printf '%s' "$r" | jq -r '.result.structuredContent.credit | select(.) | "credit \(.level) \(.minutes_left // "-") \(.advice // "")"' >> "$cur"
+    boxes="$(printf '%s' "$r" | jq -r '.result.structuredContent.items[]? | "\(.label) \(.status) \(.vault // "none")"')"
+    while read -r label status vault; do
+      [ -n "$label" ] || continue
+      echo "box $label $status $vault" >> "$cur"
+      case "$status" in running) ;; sleeping|stopped) continue ;; *) busy=1; continue ;; esac
+      [ "$vault" = locked ] && continue
+      # Setup progress, until it is ready.
+      if grep -qx "setup $label ready" "$prev"; then
+        echo "setup $label ready" >> "$cur"
+      else
+        out="$(rpc box_stats "{\"label\":\"$label\"}" 2>/dev/null | jq -r '.result.structuredContent.bootstrap // empty' 2>/dev/null)" || out=""
+        [ -n "$out" ] && echo "setup $label $out" >> "$cur"
+        [ "$out" = ready ] || busy=1
+      fi
+      # Background tasks: task_status lists "<id> <running|exit code> <prompt...>" per line.
+      rpc task_status "{\"label\":\"$label\"}" 2>/dev/null | jq -r '.result.structuredContent.output // empty' 2>/dev/null |
+        while read -r id st _; do [ -n "$id" ] && echo "task $label $id $st"; done >> "$cur" || true
+      grep -q "^task $label [^ ]* running$" "$cur" && busy=1
+    done <<< "$boxes"
+    if [ "$first" = 0 ]; then
+      # New or changed lines only, as plain sentences for Claude.
+      grep -vxFf "$prev" "$cur" | while read -r kind a b c; do
+        case "$kind" in
+          box) echo "Schlep: box $a is $b." ;;
+          setup) case "$b" in
+              ready) echo "Schlep: box $a finished setup and is ready." ;;
+              failed) echo "Schlep: setup failed on box $a. Read tail -50 ~/.schlep-bootstrap.log with exec, fix it and update .schlep.toml." ;;
+              needs_github) echo "Schlep: box $a is waiting for GitHub sign-in (private repo). Send the user to the box terminal for the one-time code." ;;
+            esac ;;
+          task) [ "$c" = running ] || echo "Schlep: task $b on box $a finished (exit $c). task_status with label $a and task $b shows its output." ;;
+          credit) echo "Schlep: credit $a$([ "$b" = - ] || echo " (about $b min left)"). $c" ;;
+        esac
+      done
+    fi
+    first=0
+    mv "$cur" "$prev"
+    # Status line cache, e.g. "main running, scratch sleeping · credit low", where the statusline command reads it.
+    awk '$1=="box"{b=b (b?", ":"") $2" "$3} $1=="credit"{c=" · credit "$2} END{if(b c!="") print b c}' "$prev" > "$DIR/status"
+    if [ "$busy" = 1 ]; then quiet=0; sleep "${SCHLEP_WATCH_FAST:-20}"
+    else
+      # Nothing happening for about an hour: stop. The up, ls or schlep skill starts the monitor again.
+      quiet=$((quiet + 1)); [ "$quiet" -gt "${SCHLEP_WATCH_IDLE_ROUNDS:-30}" ] && exit 0
+      sleep "${SCHLEP_WATCH_SLOW:-120}"
+    fi
+  done
+}
+
+statusline() {
+  local f="$DIR/status"
+  # Only a recent look (the monitor writes it); never a network call from the status line.
+  [ -s "$f" ] && [ -n "$(find "$f" -mmin -15 2>/dev/null)" ] && printf 'schlep: %s\n' "$(cat "$f")"
+  return 0
 }
 
 headers() {
@@ -88,5 +176,7 @@ case "${1:-}" in
   headers) headers ;;
   tools) curl -fsS -A schlep.sh "$API/v1"; echo ;;
   logout) rm -f "$FILE"; echo '{"signed_in":false}' ;;
-  *) sed -n '2,14p' "$0"; exit 2 ;;
+  watch) watch ;;
+  statusline) statusline ;;
+  *) sed -n '2,16p' "$0"; exit 2 ;;
 esac

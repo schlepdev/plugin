@@ -1,6 +1,6 @@
 # Schlep plugin
 
-The Claude Code plugin for [Schlep](https://schlep.dev): persistent, pay-as-you-go cloud boxes that run Claude Code. Nothing to install locally; the plugin is skills, a SessionStart hook and a remote MCP server.
+The Claude Code plugin for [Schlep](https://schlep.dev): persistent, pay-as-you-go cloud boxes that run Claude Code. Nothing to install locally; the plugin is skills, bash hooks, a box monitor and a remote MCP server.
 
 ## Install
 
@@ -14,6 +14,10 @@ Works the same in a cloud session at claude.ai/code: sign-in is a link you appro
 
 Or type it yourself: `/plugin marketplace add schlepdev/plugin`, then `/plugin install schlep@schlep`, then `/schlep`.
 
+### Status line
+
+To see your boxes and credit at the bottom of Claude Code (for example `schlep: main running · credit low`), run `/statusline` and ask for the output of `bash "$(ls -td ~/.claude/plugins/cache/schlep/schlep/*/ | head -1)scripts/schlep.sh" statusline`. It reads what the box monitor last saw and makes no network call.
+
 ## Layout
 
 | Path | What |
@@ -21,7 +25,8 @@ Or type it yourself: `/plugin marketplace add schlepdev/plugin`, then `/plugin i
 | `.claude-plugin/` | Plugin and marketplace manifests |
 | `skills/` | `schlep` (entry: set up, sign in, start), `up`, `ls`, `sleep`, `optimize`, `handoff`, `down` |
 | `scripts/` | `schlep.sh` (device sign-in, tool calls without a session restart, MCP headersHelper), `schlep-key.sh` (vault key), `schlep-file.sh` (encrypted transfer) |
-| `hooks/` | Bash SessionStart hook that offers a box once |
+| `hooks/` | SessionStart hook that offers a box once; PreToolUse hook that lets read-only Schlep tools run without a prompt |
+| `monitors/` | Box monitor (`schlep.sh watch`), started by the `up` and `ls` skills: tells Claude when setup is ready or fails, a task finishes or credit runs low, so nobody polls |
 | `.mcp.json` | Remote MCP server at app.schlep.dev: uses the device sign-in key when there is one, otherwise Claude Code's own OAuth |
 | `assets/` | Logo files |
 
