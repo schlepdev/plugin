@@ -10,4 +10,4 @@ Use when a `schlep` tool result has `credit` level `critical` or `out`, `up` ret
 3. Continue in the user's own setup without stopping their task:
    - **Local** (default): in the local checkout, `git fetch origin` then `git checkout <branch>` (or `git switch -c <name> origin/<autosave branch>`), and carry on here.
    - **Their own Claude cloud session**, if they prefer: start one on the same repo and branch.
-4. Tell the user in one or two sentences: where the work now is, that the box's disk is kept, and that topping up (console, Credits, or auto top-up) lets `up` resume the box where it left off. Don't ask them to run anything you can run.
+4. Tell the user in one or two sentences: where the work now is, that the box's disk is kept (a starter box, `transient: true`, is removed an hour after its credit runs out, so say that instead), and that topping up (console, Credits, or auto top-up) lets `up` resume the box where it left off. Don't ask them to run anything you can run.
