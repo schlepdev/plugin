@@ -34,7 +34,7 @@ case "${1:-}" in
     cat "$tmp/body" "$tmp/mac" > "$tmp/ct"; rm -f "$tmp/body"
     total=$(size_of "$tmp/ct"); off=0
     while [ "$off" -lt "$total" ] || [ "$total" -eq 0 ]; do
-      tail -c +$((off + 1)) "$tmp/ct" | head -c "$CHUNK" | openssl base64 -A > "$tmp/chunk"
+      dd if="$tmp/ct" bs="$CHUNK" skip=$((off / CHUNK)) count=1 2>/dev/null | openssl base64 -A > "$tmp/chunk"  # dd, not tail|head: SIGPIPE under pipefail
       for try in 1 2 3; do
         curl -fsS -X PUT --data-binary @"$tmp/chunk" -H 'content-type: text/plain' "$url?offset=$off" > "$tmp/r" && break
         [ "$try" = 3 ] && die "upload failed at byte $off"; sleep $((try * 2))
@@ -49,7 +49,7 @@ case "${1:-}" in
     [ -f "$KEYDIR/key.pem" ] || die "no download key: run schlep-file.sh key first"
     printf '%s' "$sealed" | openssl base64 -d -A > "$tmp/sealed"
     oaep_decrypt "$KEYDIR/key.pem" "$tmp/sealed" "$tmp/keys" || die "keys were sealed for a different key"
-    head -c 32 "$tmp/keys" > "$tmp/k"; tail -c +33 "$tmp/keys" | head -c 32 > "$tmp/m"; tail -c 16 "$tmp/keys" > "$tmp/iv"
+    head -c 32 "$tmp/keys" > "$tmp/k"; dd if="$tmp/keys" bs=1 skip=32 count=32 2>/dev/null > "$tmp/m"; tail -c 16 "$tmp/keys" > "$tmp/iv"
     : > "$tmp/ct"; off=0
     while [ "$off" -lt "$total" ]; do
       for try in 1 2 3; do
