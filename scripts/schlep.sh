@@ -109,11 +109,14 @@ watch() {
     unsigned=0
     : > "$cur"
     printf '%s' "$r" | jq -r '.result.structuredContent.credit | select(.) | "credit \(.level) \(.minutes_left // "-") \(.advice // "")"' >> "$cur"
-    boxes="$(printf '%s' "$r" | jq -r '.result.structuredContent.items[]? | "\(.label) \(.status) \(.vault // "none")"')"
-    while read -r label status vault; do
+    boxes="$(printf '%s' "$r" | jq -r '.result.structuredContent.items[]? | "\(.label) \(.status) \(.vault // "none") \(if .lease.pinned then "pinned" else (.lease.minutes_left // "-") end)"')"
+    while read -r label status vault lease; do
       [ -n "$label" ] || continue
       echo "box $label $status $vault" >> "$cur"
       case "$status" in running) ;; sleeping|stopped) continue ;; *) busy=1; continue ;; esac
+      # Keep-alive lease: the status line shows it; one heads-up when 10 minutes or less are left.
+      echo "lease $label ${lease:--}" >> "$cur"
+      case "$lease" in ''|-|pinned) ;; *) [ "$lease" -le 10 ] 2>/dev/null && echo "sleepsoon $label" >> "$cur" && busy=1 ;; esac
       [ "$vault" = locked ] && continue
       # Setup progress, until it is ready.
       if grep -qx "setup $label ready" "$prev"; then
@@ -140,13 +143,15 @@ watch() {
             esac ;;
           task) [ "$c" = running ] || echo "Schlep: task $b on box $a finished (exit $c). task_status with label $a and task $b shows its output." ;;
           credit) echo "Schlep: credit $a$([ "$b" = - ] || echo " (about $b min left)"). $c" ;;
+          sleepsoon) echo "Schlep: box $a sleeps in 10 minutes or less unless kept awake. If work on it is still going, call keep_awake with how long it needs; otherwise let it sleep." ;;
         esac
       done
     fi
     first=0
     mv "$cur" "$prev"
-    # Status line cache, e.g. "main running, scratch sleeping · credit low", where the statusline command reads it.
-    awk '$1=="box"{b=b (b?", ":"") $2" "$3} $1=="credit"{c=" · credit "$2} END{if(b c!="") print b c}' "$prev" > "$DIR/status"
+    # Status line cache, e.g. "main running 25m, scratch sleeping · credit low", where the statusline command reads it.
+    awk '$1=="lease" && $3!="-"{l[$2]=($3=="pinned"?" pinned":" "$3"m")} $1=="box"{o[++n]=$2; s[$2]=$3} $1=="credit"{c=" · credit "$2}
+      END{for(i=1;i<=n;i++) b=b (b?", ":"") o[i]" "s[o[i]] l[o[i]]; if(b c!="") print b c}' "$prev" > "$DIR/status"
     if [ "$busy" = 1 ]; then quiet=0; sleep "${SCHLEP_WATCH_FAST:-20}"
     else
       # Nothing happening for about an hour: stop. The up, ls or schlep skill starts the monitor again.

@@ -1,11 +1,14 @@
 {
   "name": "schlep",
-  "version": "0.1.0",
   "description": "Persistent, pay-as-you-go cloud boxes that run Claude Code. Autodetects your repo and sets up a box in one confirm.",
   "author": {
     "name": "schlepdev"
   },
   "homepage": "https://schlep.dev",
   "repository": "https://github.com/schlepdev/plugin",
-  "license": "MIT"
+  "license": "MIT",
+  "icon": "./assets/icon.png",
+  "privacyPolicyUrl": "https://schlep.dev/privacy",
+  "termsOfServiceUrl": "https://schlep.dev/terms",
+  "documentationUrl": "https://schlep.dev/docs"
 }

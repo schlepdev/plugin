@@ -16,14 +16,14 @@ Or type it yourself: `/plugin marketplace add schlepdev/plugin`, then `/plugin i
 
 ### Status line
 
-To see your boxes and credit at the bottom of Claude Code (for example `schlep: main running · credit low`), run `/statusline` and ask for the output of `bash "$(ls -td ~/.claude/plugins/cache/schlep/schlep/*/ | head -1)scripts/schlep.sh" statusline`. It reads what the box monitor last saw and makes no network call.
+To see your boxes and credit at the bottom of Claude Code (for example `schlep: main running 25m · credit low`, where 25m is how long until the box sleeps unless kept awake), run `/statusline` and ask for the output of `bash "$(ls -td ~/.claude/plugins/cache/schlep/schlep/*/ | head -1)scripts/schlep.sh" statusline`. It reads what the box monitor last saw and makes no network call.
 
 ## Layout
 
 | Path | What |
 | --- | --- |
 | `.claude-plugin/` | Plugin and marketplace manifests |
-| `skills/` | `schlep` (entry: set up, sign in, start), `up`, `ls`, `sleep`, `optimize`, `handoff`, `down` |
+| `skills/` | `schlep` (entry: set up, sign in, start), `move` (this session to the box), `up`, `ls`, `sleep`, `optimize`, `handoff`, `down` |
 | `scripts/` | `schlep.sh` (device sign-in, tool calls without a session restart, MCP headersHelper), `schlep-key.sh` (vault key), `schlep-file.sh` (encrypted transfer) |
 | `hooks/` | SessionStart hook that offers a box once; PreToolUse hook that lets read-only Schlep tools run without a prompt |
 | `monitors/` | Box monitor (`schlep.sh watch`), started by the `up` and `ls` skills: tells Claude when setup is ready or fails, a task finishes or credit runs low, so nobody polls |
