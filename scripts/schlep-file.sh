@@ -40,6 +40,20 @@ put_part() {
 }
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; umask 077
 
+# One opaque argument from the platform's `transfer` result (base64url JSON), so the command needs no quoting:
+#   schlep-file.sh get <ticket> LOCAL_FILE    (box to here)
+#   schlep-file.sh put <ticket> LOCAL_FILE    (here to box)
+if [ "${1:-}" = get ] || [ "${1:-}" = put ]; then
+  t="${2:-}"; [ -n "$t" ] && [ -n "${3:-}" ] || die "usage: schlep-file.sh $1 <ticket> LOCAL_FILE"
+  t=$(printf '%s' "$t" | tr '_-' '/+'); while [ $(( ${#t} % 4 )) -ne 0 ]; do t="$t="; done
+  j=$(printf '%s' "$t" | openssl base64 -d -A 2>/dev/null) && jq -e .url >/dev/null 2>&1 <<<"$j" || die "that transfer ticket is damaged; call transfer again"
+  args=("$(jq -r .url <<<"$j")")
+  if [ "$1" = get ]; then args=(down "${args[@]}" "$(jq -r .sealed <<<"$j")" "$(jq -r .size <<<"$j")" "$3")
+  else args=(up "${args[@]}" "$(jq -r .pubkey <<<"$j")" "$3"); fi
+  direct=$(jq -c '.direct // empty' <<<"$j"); [ -n "$direct" ] && args+=("$direct")
+  rm -rf "$tmp"; exec bash "$0" "${args[@]}"
+fi
+
 case "${1:-}" in
   _put)
     # internal: upload chunk number $4 of ciphertext file $3 to $2, with retries
