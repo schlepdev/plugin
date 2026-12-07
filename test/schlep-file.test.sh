@@ -30,3 +30,10 @@ cmp -s "$t/in2" "$t/out2" || fail "direct round trip changed the file"
 bad="${direct/t0k/nope}"
 if SCHLEP_PARALLEL=1 timeout 60 bash "$here/scripts/schlep-file.sh" up "$url" "$pub" "$t/in2" "$bad" >/dev/null 2>&1; then fail "a bad token uploaded"; fi
 echo "schlep-file.sh: direct round trip passed"
+
+# The CTR counter for a part is iv + offset/16 over all 128 bits (OpenSSL and LibreSSL count that way).
+eval "$(sed -n '/^ctr_add() {/,/^}/p' "$here/scripts/schlep-file.sh")"
+[ "$(ctr_add ffffffffffffffffffffffffffffffff 1)" = 00000000000000000000000000000000 ] || fail "counter wrap"
+[ "$(ctr_add 00000000ffffffffffffffff00000000 300000)" = 00000000ffffffffffffffff000493e0 ] || fail "counter add"
+[ "$(ctr_add 0123456789abcdefffffffffffffffff 2)" = 0123456789abcdf00000000000000001 ] || fail "counter carry"
+echo "schlep-file.sh: counter arithmetic passed"
