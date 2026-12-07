@@ -6,7 +6,7 @@
 # Needs bash, curl and openssl (OpenSSL or LibreSSL). Works on macOS and Linux.
 #
 #   schlep-file.sh key                                   one-time keypair for a download; prints {"pubkey":...}
-#   schlep-file.sh up   <url> <box_pubkey> <local file>  encrypt and upload
+#   schlep-file.sh up   <url> <box_pubkey> <local file>  encrypt and upload (SCHLEP_PARALLEL chunks at once, default 4)
 #   schlep-file.sh down <url> <sealed> <size> <local file>  download, verify, decrypt
 set -euo pipefail
 CHUNK=524288
@@ -19,6 +19,16 @@ oaep_decrypt() { openssl pkeyutl -decrypt -inkey "$1" -pkeyopt rsa_padding_mode:
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; umask 077
 
 case "${1:-}" in
+  _put)
+    # internal: upload chunk number $4 of ciphertext file $3 to $2, with retries
+    url="$2"; i="$4"; off=$((i * CHUNK))
+    dd if="$3" bs="$CHUNK" skip="$i" count=1 2>/dev/null | openssl base64 -A > "$tmp/chunk"  # dd, not tail|head: SIGPIPE under pipefail
+    for try in 1 2 3 4 5; do
+      curl -fsS -X PUT --data-binary @"$tmp/chunk" -H 'content-type: text/plain' "$url?offset=$off" > /dev/null && exit 0
+      sleep $((try * 2))
+    done
+    die "upload failed at byte $off"
+    ;;
   key)
     mkdir -p "$KEYDIR"; chmod 700 "$KEYDIR"
     openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$KEYDIR/key.pem" 2>/dev/null || openssl genrsa -out "$KEYDIR/key.pem" 3072 2>/dev/null
@@ -32,15 +42,9 @@ case "${1:-}" in
     openssl enc -aes-256-ctr -K "$(hex "$tmp/k")" -iv "$(hex "$tmp/iv")" -in "$file" -out "$tmp/body"
     cat "$tmp/iv" "$tmp/body" | openssl dgst -sha256 -mac HMAC -macopt hexkey:"$(hex "$tmp/m")" -binary > "$tmp/mac"
     cat "$tmp/body" "$tmp/mac" > "$tmp/ct"; rm -f "$tmp/body"
-    total=$(size_of "$tmp/ct"); off=0
-    while [ "$off" -lt "$total" ] || [ "$total" -eq 0 ]; do
-      dd if="$tmp/ct" bs="$CHUNK" skip=$((off / CHUNK)) count=1 2>/dev/null | openssl base64 -A > "$tmp/chunk"  # dd, not tail|head: SIGPIPE under pipefail
-      for try in 1 2 3; do
-        curl -fsS -X PUT --data-binary @"$tmp/chunk" -H 'content-type: text/plain' "$url?offset=$off" > "$tmp/r" && break
-        [ "$try" = 3 ] && die "upload failed at byte $off"; sleep $((try * 2))
-      done
-      off=$((off + CHUNK)); [ "$total" -eq 0 ] && break
-    done
+    total=$(size_of "$tmp/ct"); n=$(( (total + CHUNK - 1) / CHUNK )); [ "$n" -gt 0 ] || n=1
+    # Chunks go up in parallel (SCHLEP_PARALLEL, default 4); the box writes each at its offset.
+    seq 0 $((n - 1)) | xargs -P "${SCHLEP_PARALLEL:-4}" -I{} bash "$0" _put "$url" "$tmp/ct" {} > "$tmp/puts" || die "upload failed: $(grep -m1 error "$tmp/puts" || true)"
     cat "$tmp/k" "$tmp/m" "$tmp/iv" > "$tmp/keys"; oaep_encrypt "$tmp/pub.pem" "$tmp/keys" "$tmp/sealed"
     printf '{"sealed":"%s"}' "$(openssl base64 -A < "$tmp/sealed")" | curl -fsS -X POST -H 'content-type: application/json' --data-binary @- "$url/finish"; echo
     ;;
