@@ -28,6 +28,7 @@ Goal: from request to a schlep working on the user's task, with at most one ques
    - Commit local changes to a new branch `schlep/<short-task-name>` and push it.
    - Call `run_task` with a self-contained prompt (goal, context, done-criteria, "commit and push to <branch> when done") and that branch. Put a short title on the prompt's first line: it becomes the session's name. Each schlep gets its own git worktree, so several can run at once. They run without permission prompts (the machine is isolated); pass `mode: "edits"` only if the user wants to approve commands.
    - Tell the user the schlep's title, and that it's in their session list at claude.ai/code and in the Claude app (desktop and phone), where they can watch or steer it.
+   - To ask or steer it from here later, or hear back from it, use the `message` skill (Claude Code's SendMessage first, Schlep's mailbox when that can't reach).
 9. Coming back: when a schlep is done (it pushed its branch, or the monitor says `Schlep: task <id> ... finished`), `git fetch` (or, with sync running, its branch is already here as `schlep-<label>/<branch>`) and check out its branch (or `claude --teleport` for an interactive session). Offer to do it.
 
 Rules: never read or print secret values or credentials, and never type or relay Claude or GitHub sign-in codes for the user. Never print the Schlep root key or pass it to any tool. Only `schlep-key.sh` handles it, and only its `sealed_key` and `fingerprint` go to Schlep.

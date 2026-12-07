@@ -32,6 +32,8 @@ jobs:
         run: bash test/schlep.test.sh
       - name: Box monitor (schlep.sh watch)
         run: bash test/watch.test.sh
+      - name: schlep-msg.sh
+        run: bash test/schlep-msg.test.sh
       - name: Read-only tools skip the prompt
         run: bash test/hooks.test.sh
       - name: Manifests agree
