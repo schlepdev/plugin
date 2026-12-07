@@ -58,6 +58,11 @@ mkdir -p "$SSHD" "$CACHE" && chmod 700 "$DIR" "$SSHD"
 
 # The wrapper every tool uses (git core.sshCommand, Mutagen's MUTAGEN_SSH_PATH): our config first, the
 # user's own ~/.ssh/config after it for every other host.
+# Only a directory we own (another user could have made it first on a shared machine).
+CTL="/tmp/schlep-$(id -u)"
+mkdir -p "$CTL" 2>/dev/null || true
+if [ -d "$CTL" ] && [ -O "$CTL" ] && [ ! -L "$CTL" ]; then chmod 700 "$CTL"; else CTL=""; fi
+
 wrappers() {
   mkdir -p "$SSHD/bin"
   printf '#!/bin/sh\nexec ssh -F "%s" "$@"\n' "$CFG" > "$SSHD/bin/ssh"
@@ -74,7 +79,8 @@ write_config() {
       local user; user="$(json user < "$SSHD/$l.json")"
       printf 'Host schlep-%s\n  HostName schlep-%s\n  HostKeyAlias schlep-%s\n  User %s\n  IdentityFile "%s"\n  IdentitiesOnly yes\n  UserKnownHostsFile "%s"\n  StrictHostKeyChecking yes\n  ProxyCommand %s "%s" "%s"\n  ServerAliveInterval 20\n  ServerAliveCountMax 3\n' \
         "$l" "$l" "$l" "$user" "$SSHD/id_ed25519" "$SSHD/known_hosts" "$PY" "$HERE/schlep-tunnel.py" "$SSHD/$l.json"
-      case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) ;; *) printf '  ControlMaster auto\n  ControlPath "%s/cm-%%C"\n  ControlPersist 120\n' "$SSHD" ;; esac
+      # Control sockets go under /tmp: macOS's long $HOME or $TMPDIR paths pass the 104-byte socket limit.
+      case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) ;; *) [ -n "$CTL" ] && printf '  ControlMaster auto\n  ControlPath "%s/cm-%%C"\n  ControlPersist 120\n' "$CTL" ;; esac
     done
     printf 'Match all\n  Include ~/.ssh/config\n'
   } > "$f"
