@@ -5,6 +5,8 @@
 #   schlep.sh wait              waits for the user's Approve (up to 10 min), prints {"signed_in": true}
 #   schlep.sh status            {"signed_in": true|false}
 #   schlep.sh call <tool> [json]  call a schlep MCP tool (same names and arguments as the MCP tools)
+#                               and print its result; SCHLEP_TIMEOUT (seconds, default 900) for long exec
+#   schlep.sh tools             list every tool with its arguments
 #   schlep.sh headers           MCP headersHelper: the Authorization header if signed in, else {}
 #   schlep.sh logout            forget this machine's Schlep key
 # The key is a Schlep API key minted for this machine by the device sign-in. It is stored mode 600
@@ -59,11 +61,18 @@ call() {
   local tool="${1:?usage: schlep.sh call <tool> [json args]}" args="${2:-}"
   [ -n "$args" ] || args='{}'
   [[ "$tool" =~ ^[a-z_]+$ ]] || die "bad tool name"
-  curl -sS -X POST "$API/mcp" -H "$(auth)" -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
-    --data-binary @- <<EOF
-{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"$tool","arguments":$args}}
-EOF
-  echo
+  local out
+  out="$(printf '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"%s","arguments":%s}}' "$tool" "$args" |
+    curl -sS --max-time "${SCHLEP_TIMEOUT:-900}" -A schlep.sh -X POST "$API/mcp" -H "$(auth)" -H 'content-type: application/json' \
+      -H 'accept: application/json, text/event-stream' --data-binary @-)" || die "could not reach $API (set SCHLEP_TIMEOUT for long commands)"
+  # Streamable HTTP may answer as SSE: keep the JSON payload either way.
+  out="$(printf '%s\n' "$out" | sed -n 's/^data: //p; /^{/p' | tail -1)"
+  # Print the tool's own result text, not the JSON-RPC envelope; without jq, the raw answer.
+  if command -v jq >/dev/null; then
+    printf '%s' "$out" | jq -r 'if .error then "error: " + .error.message elif .result.isError then "error: " + (.result.content[0].text // "") else ([.result.content[]?.text] | join("\n")) end' 2>/dev/null || printf '%s\n' "$out"
+  else
+    printf '%s\n' "$out"
+  fi
 }
 
 headers() {
@@ -77,6 +86,7 @@ case "${1:-}" in
   status) status ;;
   call) shift; call "$@" ;;
   headers) headers ;;
+  tools) curl -fsS -A schlep.sh "$API/v1"; echo ;;
   logout) rm -f "$FILE"; echo '{"signed_in":false}' ;;
-  *) sed -n '2,12p' "$0"; exit 2 ;;
+  *) sed -n '2,14p' "$0"; exit 2 ;;
 esac
