@@ -31,6 +31,17 @@ bad="${direct/t0k/nope}"
 if SCHLEP_PARALLEL=1 timeout 60 bash "$here/scripts/schlep-file.sh" up "$url" "$pub" "$t/in2" "$bad" >/dev/null 2>&1; then fail "a bad token uploaded"; fi
 echo "schlep-file.sh: direct round trip passed"
 
+# One-argument tickets (base64url JSON from transfer), as the transfer `next` command uses them.
+b64url() { openssl base64 -A | tr '/+' '_-' | tr -d '='; }
+pub="$(bash "$here/scripts/schlep-file.sh" key | jq -r .pubkey)"  # each download uses a fresh key
+tk=$(jq -cn --arg url "$url" --arg pubkey "$pub" --argjson direct "$direct" '{url:$url,pubkey:$pubkey,direct:$direct}' | b64url)
+up="$(bash "$here/scripts/schlep-file.sh" put "$tk" "$t/in2")" || fail "ticket upload failed"
+tk=$(jq -cn --arg url "$url" --arg sealed "$(jq -r .sealed <<<"$up")" --argjson size "$(jq -r .size <<<"$up")" --argjson direct "$direct" '{url:$url,sealed:$sealed,size:$size,direct:$direct}' | b64url)
+rm -f "$t/out3"; bash "$here/scripts/schlep-file.sh" get "$tk" "$t/out3" >"$t/get.log" 2>&1 || fail "ticket download failed: $(tail -c 300 "$t/get.log")"
+cmp -s "$t/in2" "$t/out3" || fail "ticket round trip changed the file"
+bash "$here/scripts/schlep-file.sh" get "not-a-ticket" "$t/out4" >/dev/null 2>&1 && fail "a damaged ticket was accepted"
+echo "schlep-file.sh: ticket round trip passed"
+
 # The CTR counter for a part is iv + offset/16 over all 128 bits (OpenSSL and LibreSSL count that way).
 eval "$(sed -n '/^ctr_add() {/,/^}/p' "$here/scripts/schlep-file.sh")"
 [ "$(ctr_add ffffffffffffffffffffffffffffffff 1)" = 00000000000000000000000000000000 ] || fail "counter wrap"
