@@ -1,0 +1,14 @@
+[
+  {
+    "name": "boxes",
+    "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/schlep.sh\" watch",
+    "description": "Schlep boxes: setup done, tasks finished, credit low",
+    "when": "on-skill-invoke:up"
+  },
+  {
+    "name": "boxes-ls",
+    "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/schlep.sh\" watch",
+    "description": "Schlep boxes: setup done, tasks finished, credit low",
+    "when": "on-skill-invoke:ls"
+  }
+]
