@@ -15,7 +15,7 @@ first="$(run "$t/data")"
 echo "$first" | jq -e '.hookSpecificOutput.hookEventName == "SessionStart"' >/dev/null || fail "not a SessionStart hook output"
 ctx="$(echo "$first" | jq -r '.hookSpecificOutput.additionalContext')"
 grep -q "offer once" <<<"$ctx" || fail "first run should make the one-time offer"
-grep -q "claude mcp login plugin:schlep:schlep" <<<"$ctx" || fail "should say how to sign in"
+grep -q "schlep.sh login" <<<"$ctx" || fail "should say how to sign in (device sign-in)"
 [ -f "$t/data/offered" ] || fail "offer not remembered"
 
 # Second session: no repeat offer, still valid.
