@@ -16,7 +16,7 @@ Or type it yourself: `/plugin marketplace add schlepdev/plugin`, then `/plugin i
 
 ### Status line
 
-To see your boxes and credit at the bottom of Claude Code (for example `schlep: main running · credit low`), run `/statusline` and ask for the output of `bash "$(ls -td ~/.claude/plugins/cache/schlep/schlep/*/ | head -1)scripts/schlep.sh" statusline`. It reads what the box monitor last saw and makes no network call.
+To see your boxes and credit at the bottom of Claude Code (for example `schlep: main running 25m · credit low`, where 25m is how long until the box sleeps unless kept awake), run `/statusline` and ask for the output of `bash "$(ls -td ~/.claude/plugins/cache/schlep/schlep/*/ | head -1)scripts/schlep.sh" statusline`. It reads what the box monitor last saw and makes no network call.
 
 ## Layout
 
