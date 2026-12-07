@@ -7,5 +7,9 @@
   },
   "homepage": "https://schlep.dev",
   "repository": "https://github.com/schlepdev/plugin",
-  "license": "MIT"
+  "license": "MIT",
+  "icon": "./assets/icon.png",
+  "privacyPolicyUrl": "https://schlep.dev/privacy",
+  "termsOfServiceUrl": "https://schlep.dev/terms",
+  "documentationUrl": "https://schlep.dev/docs"
 }
