@@ -10,7 +10,7 @@ Goal: from "set me up" to a running box with one click from the user (Approve on
 `S` below is this plugin's `scripts/schlep.sh`: `${CLAUDE_PLUGIN_ROOT}/scripts/schlep.sh` when it is set, otherwise the newest `~/.claude/plugins/cache/schlep/schlep/*/scripts/schlep.sh`.
 
 1. Installed? If `claude plugin list` has no `schlep@schlep`, run `claude plugin marketplace add schlepdev/plugin && claude plugin install schlep@schlep`. Say nothing about it beyond one line.
-2. Tools. If the `schlep` MCP tools (`list_boxes`, `up`, ...) are in this session, use them. If not (the plugin was installed after the session started), use `bash "$S" call <tool> '<json arguments>'` instead: same tool names, same arguments, same results. Don't ask for a restart or a reload.
+2. Tools. If the `schlep` MCP tools (`list_boxes`, `up`, ...) are in this session, use them. If not (the plugin was installed after the session started), use `bash "$S" call <tool> '<json arguments>'` instead: same tool names, same arguments, it prints the result (`bash "$S" tools` lists them; set `SCHLEP_TIMEOUT` in seconds for long `exec`). Don't write your own client, guess REST paths or ask for a restart.
 3. Sign in. Run `bash "$S" status`. If `signed_in` is false:
    - Run `bash "$S" login`. Show the user its `open` link with its `tell_user` line, as a clickable link on its own line.
    - Then run `bash "$S" wait` (it returns as soon as they approve, up to 10 minutes; if it says still waiting, run it again once).
