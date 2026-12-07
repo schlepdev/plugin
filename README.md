@@ -23,7 +23,7 @@ To see your boxes and credit at the bottom of Claude Code (for example `schlep: 
 | Path | What |
 | --- | --- |
 | `.claude-plugin/` | Plugin and marketplace manifests |
-| `skills/` | `schlep` (entry: set up, sign in, start), `up`, `ls`, `sleep`, `optimize`, `handoff`, `down` |
+| `skills/` | `schlep` (entry: set up, sign in, start), `move` (this session to the box), `up`, `ls`, `sleep`, `optimize`, `handoff`, `down` |
 | `scripts/` | `schlep.sh` (device sign-in, tool calls without a session restart, MCP headersHelper), `schlep-key.sh` (vault key), `schlep-file.sh` (encrypted transfer) |
 | `hooks/` | SessionStart hook that offers a box once; PreToolUse hook that lets read-only Schlep tools run without a prompt |
 | `monitors/` | Box monitor (`schlep.sh watch`), started by the `up` and `ls` skills: tells Claude when setup is ready or fails, a task finishes or credit runs low, so nobody polls |
