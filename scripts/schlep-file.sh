@@ -107,7 +107,19 @@ case "${1:-}" in
       seq 0 $((n - 1)) | xargs -P "${SCHLEP_PARALLEL:-4}" -I{} bash "$0" _put "$url" "$tmp/ct" {} > "$tmp/puts" || die "upload failed: $(grep -m1 error "$tmp/puts" || true)"
     fi
     cat "$tmp/k" "$tmp/m" "$tmp/iv" > "$tmp/keys"; oaep_encrypt "$tmp/pub.pem" "$tmp/keys" "$tmp/sealed"
-    printf '{"sealed":"%s"}' "$(openssl base64 -A < "$tmp/sealed")" | curl -fsS -X POST -H 'content-type: application/json' --data-binary @- "$url/finish"; echo
+    # The box checks the MAC and decrypts; for big files that runs in the background and we poll for it.
+    printf '{"sealed":"%s"}' "$(openssl base64 -A < "$tmp/sealed")" > "$tmp/fin"
+    res=""
+    for try in 1 2 3; do
+      res=$(curl -fsS -X POST -H 'content-type: application/json' --data-binary @"$tmp/fin" "$url/finish") && break
+      sleep $((try * 3))
+    done
+    [ -n "$res" ] || die "could not finish the upload"
+    for _ in $(seq 600); do
+      [ "$(jq -r '.pending // false' <<<"$res" 2>/dev/null)" = true ] || break
+      sleep 3; res=$(curl -fsS "$url/finish" || echo '{"pending":true}')
+    done
+    printf '%s\n' "$res"
     ;;
   down)
     url="$2"; sealed="$3"; total="$4"; file="$5"; direct="${6:-}"

@@ -28,10 +28,15 @@ class H(http.server.BaseHTTPRequestHandler):
             if len(DATA) < o: DATA.extend(b"\0" * (o - len(DATA)))
             DATA[o:o + len(b)] = b
         self._send({"ok": True})
+    PENDING = [1]
     def do_POST(self):
+        if self.path.endswith("/finish") and H.PENDING[0]:
+            # first finish answers pending, like a big file on a small box; the GET poll returns the result
+            H.PENDING[0] = 0; SEALED.update(json.loads(self.rfile.read(int(self.headers["content-length"])))); return self._send({"pending": True})
         SEALED.update(json.loads(self.rfile.read(int(self.headers["content-length"])))); self._send({"size": len(DATA), "sealed": SEALED["sealed"]})
     def do_DELETE(self): self._send({"ok": True})
     def do_GET(self):
+        if self.path.endswith("/finish"): return self._send({"size": len(DATA), "sealed": SEALED["sealed"]})
         d = self._direct()
         if d == -1: return
         if d is not None:
