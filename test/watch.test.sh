@@ -5,7 +5,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 s="$here/scripts/schlep.sh"
 t="$(mktemp -d)"
-fail() { echo "FAIL: $*"; [ -f "$t/out" ] && cat "$t/out"; exit 1; }
+fail() { echo "FAIL: $*"; [ -f "$t/out" ] && cat "$t/out"; cat "$t/k/status" "$t/data/watch.state" 2>/dev/null; exit 1; }
 state() { printf '%s' "$1" > "$t/state.tmp" && mv "$t/state.tmp" "$t/state.json"; }
 box='{"label":"main","status":"running","vault":"unlocked","lease":{"pinned":false,"minutes_left":25}}'
 state "{\"boxes\":[$box],\"credit\":null,\"bootstrap\":{\"main\":\"running\"},\"tasks\":{\"main\":\"t1 running fix the tests\"}}"
@@ -41,4 +41,18 @@ kill -0 $w 2>/dev/null && fail "watcher did not stop when idle"
 [ "$(grep -c "finished setup" "$t/out")" = 1 ] || fail "repeated lines"
 [ ! -e "$t/data/watch.pid" ] || fail "lock left behind"
 grep -q sch_test "$t/out" && fail "printed the key"
+# Sync health: a git sync whose loop died is reported once, then recovery is reported.
+mkdir -p "$t/k/ssh"; printf 'git\n' > "$t/k/ssh/main.state.mode"
+: > "$t/out"
+bash "$s" watch > "$t/out" 2>&1 & w=$!
+for _ in $(seq 50); do [ -s "$t/data/watch.pid" ] && break; sleep 0.1; done
+seen() { for _ in $(seq 100); do grep -qx "$1" "$t/data/watch.state" 2>/dev/null && return 0; sleep 0.2; done; fail "watcher never saw: $1"; }
+seen "sync main stopped"   # the first look is silent
+printf 'files\n' > "$t/k/ssh/main.state.mode"
+seen "sync main ok"
+printf 'git\n' > "$t/k/ssh/main.state.mode"
+waitfor "sync with box main stopped"
+printf 'files\n' > "$t/k/ssh/main.state.mode"
+waitfor "sync with box main is healthy again"
+kill $w 2>/dev/null || true
 echo "watch: all checks passed"

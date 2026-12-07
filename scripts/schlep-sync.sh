@@ -8,6 +8,8 @@
 #   schlep-sync.sh status [--label L]     what is syncing and whether it is healthy (JSON)
 #   schlep-sync.sh now [--label L]        one git round now (a checkpoint)
 #   schlep-sync.sh stop [--label L]       stop syncing (files stay on both sides)
+#   schlep-sync.sh keep local|box PATH [--label L]   settle a conflict: that side's copy wins
+#   schlep-sync.sh health                 one line per active sync, for the monitor: ok, conflict, error, stopped
 #   schlep-sync.sh ssh [--label L] [cmd]  a shell or command on the box (same tunnel)
 #   schlep-sync.sh config [--label L]     path of the ssh config, for rsync -e, scp -F, VS Code Remote-SSH
 # The tunnel is SSH inside a WebSocket to the box's HTTPS port, with this machine's own key (made here,
@@ -23,8 +25,11 @@ MUTAGEN_VERSION=0.18.1
 INTERVAL="${SCHLEP_SYNC_INTERVAL:-20}"
 
 die() { printf '{"error":"%s"}\n' "$1"; exit 1; }
-PY="$(command -v python3 || true)"
-if [ -z "$PY" ] && command -v py >/dev/null; then PY="py -3"; fi
+# python3, or on Windows `python` (if it is 3) or the `py -3` launcher.
+PY=""
+for c in python3 python "py -3"; do
+  if $c -c 'import sys; sys.exit(sys.version_info[0] != 3)' >/dev/null 2>&1; then PY="$c"; break; fi
+done
 [ -n "$PY" ] || die "sync needs python3 on this machine"
 command -v ssh >/dev/null || die "sync needs an OpenSSH client (ssh) on this machine"
 json() { $PY -c 'import json,sys; d=json.load(sys.stdin); v=d
@@ -33,16 +38,18 @@ print("" if v is None else (json.dumps(v) if isinstance(v,(dict,list)) else str(
 
 label=main dir="$PWD" mode=auto scratch=""
 cmd="${1:-}"; [ $# -gt 0 ] && shift
+pos=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --label) label="$2"; shift 2 ;;
     --dir) dir="$2"; shift 2 ;;
     --mode) mode="$2"; shift 2 ;;
     --scratch) scratch="$2"; shift 2 ;;
-    --) shift; break ;;
-    *) break ;;
+    --) shift; pos+=("$@"); break ;;
+    *) if [ "$cmd" = ssh ]; then pos+=("$@"); break; fi; pos+=("$1"); shift ;;
   esac
 done
+set -- ${pos[@]+"${pos[@]}"}
 [[ "$label" =~ ^[a-z0-9][a-z0-9-]{0,30}$ ]] || die "bad label"
 HOST="schlep-$label"
 CFG="$SSHD/config"
@@ -274,6 +281,51 @@ status() {
   printf '{"mode":"%s","dir":"%s","git_loop":"%s","last_git_round":"%s","files":"%s","scratch":"%s"}\n' "$m" "$d" "${pid:-stopped}" "$ok" "$files" "$scr"
 }
 
+MUT_TPL='{{range .}}{{.Name}}|{{len .Conflicts}}|{{.LastError}}|{{range .Conflicts}}{{range .AlphaChanges}}{{.Path}} {{end}}{{end}}{{"\n"}}{{end}}'
+
+# One line per label that is syncing: "sync <label> ok|conflict <n> <paths>|error <text>|stopped".
+health() {
+  local f l m line name n err paths age
+  for f in "$SSHD"/*.state.mode; do
+    [ -e "$f" ] || continue
+    l="$(basename "$f" .state.mode)"; m="$(cat "$f")"; STATE="$SSHD/$l.state"; line="ok"
+    if [ "$m" = git ]; then
+      if ! { [ -s "$STATE.pid" ] && kill -0 "$(cat "$STATE.pid")" 2>/dev/null; }; then line="stopped"
+      else
+        age=999
+        [ -s "$STATE.ok" ] && age=$(( ($(date +%s) - $(date -r "$STATE.ok" +%s 2>/dev/null || stat -c %Y "$STATE.ok")) / 60 ))
+        [ "$age" -ge 3 ] && line="error $(grep -v '^$' "$STATE.log" 2>/dev/null | tail -1 | cut -c1-160)"
+      fi
+    fi
+    if [ -d "$DIR/mutagen" ]; then
+      if [ -x "$CACHE/mutagen-$MUTAGEN_VERSION/mutagen" ] || [ -x "$CACHE/mutagen-$MUTAGEN_VERSION/mutagen.exe" ]; then
+        MUTAGEN="$(mutagen_bin)"
+        while IFS='|' read -r name n err paths; do
+          [ -n "$name" ] || continue
+          case "$name" in "schlep-$l-files"|"schlep-$l-scratch") ;; *) continue ;; esac
+          if [ "${n:-0}" -gt 0 ] 2>/dev/null; then line="conflict $n ${paths% }"
+          elif [ -n "$err" ] && [ "$line" = ok ]; then line="error $(printf '%s' "$err" | cut -c1-160)"; fi
+        done < <(mut sync list --label-selector "schlep=$l" --template "$MUT_TPL" 2>/dev/null || true)
+      fi
+    fi
+    printf 'sync %s %s\n' "$l" "$line"
+  done
+}
+
+# Settle a Mutagen conflict: copy the chosen side's file over the other, so both match and the conflict clears.
+keep() {
+  local side="${1:-}" path="${2:-}" d ws
+  [ -s "$STATE.dir" ] || die "not syncing: run schlep-sync.sh start"
+  case "$path" in ''|/*|*..*) die "give the conflicting path relative to the synced folder" ;; esac
+  d="$(cat "$STATE.dir")"; ws="$(json workspace < "$SSHD/$label.json")/$(basename "$d")"
+  case "$side" in
+    local) scp -q -F "$CFG" -p "$d/$path" "$HOST:$ws/$path" ;;
+    box) scp -q -F "$CFG" -p "$HOST:$ws/$path" "$d/$path" ;;
+    *) die "keep local or keep box" ;;
+  esac
+  printf '{"kept":"%s","path":"%s"}\n' "$side" "$path"
+}
+
 stop() {
   if [ -s "$STATE.pid" ]; then kill "$(cat "$STATE.pid")" 2>/dev/null || true; fi
   rm -f "$STATE.pid" "$STATE.mode"
@@ -293,6 +345,9 @@ case "$cmd" in
   now) [ -s "$SSHD/$label.json" ] || die "not started: run schlep-sync.sh start"; dir="$(cat "$STATE.dir")"; refresh_if_due; git_round; echo '{"ok":true}' ;;
   ssh) [ -s "$SSHD/$label.json" ] || open_tunnel; refresh_if_due; exec ssh -F "$CFG" "$HOST" "$@" ;;
   config) [ -s "$SSHD/$label.json" ] || open_tunnel; printf '{"ssh_config":"%s","host":"%s"}\n' "$CFG" "$HOST" ;;
+  keep) keep "$@" ;;
+  health) health ;;
+  _mutagen) mutagen_bin; echo ;;
   _loop) loop ;;
   *) sed -n '2,17p' "$0"; exit 2 ;;
 esac

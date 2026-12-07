@@ -29,12 +29,15 @@ class H(socketserver.StreamRequestHandler):
         up = socket.create_connection(("127.0.0.1", TARGET))
         c = self.connection
         def down():
-            while True:
-                d = up.recv(65536)
-                if not d:
-                    break
-                c.sendall(frame(2, d))
-            c.sendall(frame(8, b""))
+            try:
+                while True:
+                    d = up.recv(65536)
+                    if not d:
+                        break
+                    c.sendall(frame(2, d))
+                c.sendall(frame(8, b""))
+            except OSError:
+                pass
         threading.Thread(target=down, daemon=True).start()
         while True:
             h = r.read(2)

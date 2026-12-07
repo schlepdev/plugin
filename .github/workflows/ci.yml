@@ -39,6 +39,23 @@ jobs:
       - name: Skills have front matter
         run: for f in skills/*/SKILL.md; do head -1 "$f" | grep -qx -- '---' || { echo "$f"; exit 1; }; done
 
+  sync-os:
+    # The local side of sync on each desktop OS: tunnel through this OS's Python, an ssh config its ssh
+    # accepts, the pinned Mutagen build downloading and running. (The box side is always Linux.)
+    name: Sync on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - name: schlep-sync.sh on this OS
+        run: SCHLEP_TEST_MUTAGEN=1 bash test/sync.test.sh
+
   install:
     name: Real install with the claude CLI (no API key)
     runs-on: ubuntu-latest

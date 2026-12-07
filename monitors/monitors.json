@@ -10,5 +10,11 @@
     "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/schlep.sh\" watch",
     "description": "Schlep boxes: setup done, tasks finished, credit low",
     "when": "on-skill-invoke:ls"
+  },
+  {
+    "name": "boxes-sync",
+    "command": "bash \"${CLAUDE_PLUGIN_ROOT}/scripts/schlep.sh\" watch",
+    "description": "Schlep boxes and sync: setup done, tasks finished, credit low, sync conflicts",
+    "when": "on-skill-invoke:sync"
   }
 ]
