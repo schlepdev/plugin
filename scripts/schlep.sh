@@ -16,6 +16,7 @@
 set -euo pipefail
 umask 077
 API="${SCHLEP_API:-https://app.schlep.dev}"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR="${SCHLEP_KEY_DIR:-$HOME/.config/schlep}"
 FILE="$DIR/api-key"
 
@@ -131,6 +132,11 @@ watch() {
         while read -r id st _; do [ -n "$id" ] && echo "task $label $id $st"; done >> "$cur" || true
       grep -q "^task $label [^ ]* running$" "$cur" && busy=1
     done <<< "$boxes"
+    # Local sync (schlep-sync.sh): conflicts, failures, a stopped loop. While anything syncs, keep watching.
+    if compgen -G "$DIR/ssh/*.state.mode" >/dev/null; then
+      bash "$HERE/schlep-sync.sh" health 2>/dev/null >> "$cur" || true
+      quiet=0
+    fi
     if [ "$first" = 0 ]; then
       # New or changed lines only, as plain sentences for Claude.
       grep -vxFf "$prev" "$cur" | while read -r kind a b c; do
@@ -143,6 +149,12 @@ watch() {
             esac ;;
           task) [ "$c" = running ] || echo "Schlep: task $b on box $a finished (exit $c). task_status with label $a and task $b shows its output." ;;
           credit) echo "Schlep: credit $a$([ "$b" = - ] || echo " (about $b min left)"). $c" ;;
+          sync) case "$b" in
+              conflict) echo "Schlep: sync with box $a has files changed on both sides: ${c#* }. Ask the user which copy wins, then run schlep-sync.sh keep local|box <path> --label $a." ;;
+              error) echo "Schlep: sync with box $a is failing: $c. If the box is asleep it resumes after up; otherwise run schlep-sync.sh start --label $a again." ;;
+              stopped) echo "Schlep: sync with box $a stopped. If work is still going, run schlep-sync.sh start --label $a again." ;;
+              ok) if grep -q "^sync $a " "$prev"; then echo "Schlep: sync with box $a is healthy again."; fi ;;
+            esac ;;
           sleepsoon) echo "Schlep: box $a sleeps in 10 minutes or less unless kept awake. If work on it is still going, call keep_awake with how long it needs; otherwise let it sleep." ;;
         esac
       done
