@@ -9,7 +9,8 @@
 #   schlep.sh tools             list every tool with its arguments
 #   schlep.sh headers           MCP headersHelper: the Authorization header if signed in, else {}
 #   schlep.sh logout            forget this machine's Schlep key
-#   schlep.sh watch             plugin monitor: prints one line when a box, its setup, a task or credit changes
+#   schlep.sh watch             plugin monitor: prints one line when a box, its setup, a task or credit changes,
+#                               and each message a session on a machine sends back (schlep-msg.sh)
 #   schlep.sh statusline        one short line from the monitor's last look (no network), for /statusline
 # The key is a Schlep API key minted for this machine by the device sign-in. It is stored mode 600
 # and never printed. Nothing here reads Claude or any other credential. Needs bash and curl.
@@ -90,7 +91,7 @@ call() {
 # nothing, so an open session costs the platform almost nothing. One watcher per machine. Needs jq.
 watch() {
   command -v jq >/dev/null || exit 0
-  local data="${CLAUDE_PLUGIN_DATA:-$DIR}" quiet=0 unsigned=0 first=1 r busy boxes label status vault out
+  local data="${CLAUDE_PLUGIN_DATA:-$DIR}" quiet=0 unsigned=0 first=1 r busy boxes label status vault out awake
   mkdir -p "$data" "$DIR"
   local lock="$data/watch.pid" prev="$data/watch.state" cur="$data/watch.state.new"
   if [ -s "$lock" ] && kill -0 "$(cat "$lock")" 2>/dev/null; then exit 0; fi
@@ -111,10 +112,11 @@ watch() {
     : > "$cur"
     printf '%s' "$r" | jq -r '.result.structuredContent.credit | select(.) | "credit \(.level) \(.minutes_left // "-") \(.advice // "")"' >> "$cur"
     boxes="$(printf '%s' "$r" | jq -r '.result.structuredContent.items[]? | "\(.label) \(.status) \(.vault // "none") \(if .lease.pinned then "pinned" else (.lease.minutes_left // "-") end)"')"
+    awake=""
     while read -r label status vault lease; do
       [ -n "$label" ] || continue
       echo "box $label $status $vault" >> "$cur"
-      case "$status" in running) ;; sleeping|stopped) continue ;; *) busy=1; continue ;; esac
+      case "$status" in running) awake="$awake $label" ;; sleeping|stopped) continue ;; *) busy=1; continue ;; esac
       # Keep-alive lease: the status line shows it; one heads-up when 10 minutes or less are left.
       echo "lease $label ${lease:--}" >> "$cur"
       case "$lease" in ''|-|pinned) ;; *) [ "$lease" -le 10 ] 2>/dev/null && echo "sleepsoon $label" >> "$cur" && busy=1 ;; esac
@@ -132,6 +134,15 @@ watch() {
         while read -r id st _; do [ -n "$id" ] && echo "task $label $id $st"; done >> "$cur" || true
       grep -q "^task $label [^ ]* running$" "$cur" && busy=1
     done <<< "$boxes"
+    # Mailboxes (schlep-msg.sh): answers from sessions on a machine, printed as they come. While a mailbox is
+    # open (a message went out in the last 12 hours), keep watching and look every 20 s.
+    if [ -n "$awake" ] && compgen -G "$DIR/msg/*.open" >/dev/null; then
+      quiet=0; busy=1
+      SCHLEP_MSG_ONLY="$awake" bash "$HERE/schlep-msg.sh" poll 2>/dev/null | jq -r --argjson max "${SCHLEP_MSG_LINE:-600}" '
+        (.text | gsub("[\r\n\t]+"; " ")) as $t
+        | "Schlep: message from \(.from) on \(.label)\(if .to then " to \(.to)" else "" end): \($t[0:$max])"
+          + (if ($t | length) > $max or (.text | test("\n")) then " (whole message: schlep-msg.sh read \(.label))" else "" end)' 2>/dev/null || true
+    fi
     # Local sync (schlep-sync.sh): conflicts, failures, a stopped loop. While anything syncs, keep watching.
     if compgen -G "$DIR/ssh/*.state.mode" >/dev/null; then
       bash "$HERE/schlep-sync.sh" health 2>/dev/null >> "$cur" || true
@@ -195,5 +206,5 @@ case "${1:-}" in
   logout) rm -f "$FILE"; echo '{"signed_in":false}' ;;
   watch) watch ;;
   statusline) statusline ;;
-  *) sed -n '2,16p' "$0"; exit 2 ;;
+  *) sed -n '2,17p' "$0"; exit 2 ;;
 esac
