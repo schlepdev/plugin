@@ -67,7 +67,7 @@ out="$(bash "$here/scripts/schlep-sync.sh" start --dir "$t/local")" || fail "sta
 # Box: a commit on a new branch, plus uncommitted and untracked work. Local: an untracked file.
 g -C "$box/work" checkout -qb feat && echo two >> "$box/work/f.txt" && g -C "$box/work" commit -qam feat
 echo dirty >> "$box/work/f.txt"; echo new > "$box/work/u.txt"; echo mine > "$t/local/m.txt"
-bash "$here/scripts/schlep-sync.sh" now >/dev/null || fail "now failed: $(cat "$t/cfg/ssh/main.state.log" 2>/dev/null)"
+now="$(bash "$here/scripts/schlep-sync.sh" now 2>&1)" || fail "now failed: $now"
 git -C "$t/local" rev-parse -q --verify refs/remotes/schlep-main/feat >/dev/null || fail "box branch not fetched"
 git -C "$t/local" show schlep-main/_wip:u.txt | grep -qx new || fail "box untracked file not in _wip"
 git -C "$t/local" show schlep-main/_wip:f.txt | grep -qx dirty || fail "box uncommitted change not in _wip"

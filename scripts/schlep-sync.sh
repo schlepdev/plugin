@@ -111,7 +111,7 @@ refresh_if_due() {
 # A wip ref is a commit of the whole working tree (what `git add -A` would take, so .gitignore holds),
 # on top of HEAD, made with a throwaway index: the real index and working tree are never touched.
 # shellcheck disable=SC2016 # runs later with its own arguments, here and on the box
-WIP_SH='set -e; cd "$1"; g=$(git rev-parse --git-dir); t="$g/schlep-wip-index"; trap "rm -f \"$t\"" EXIT
+WIP_SH='set -e; cd "$1"; g=$(git rev-parse --git-dir); t="$g/schlep-wip-index.$$"; trap "rm -f \"$t\"" EXIT
 cp "$g/index" "$t" 2>/dev/null || true
 GIT_INDEX_FILE="$t" git add -A >/dev/null 2>&1
 tree=$(GIT_INDEX_FILE="$t" git write-tree); head=$(git rev-parse -q --verify HEAD || true)
@@ -121,7 +121,22 @@ if [ "$tree" != "$old" ] || [ "$head" != "$oldp" ]; then
   git update-ref "$2" "$c"
 fi'
 
+# One round at a time (the background loop and `now` may overlap); a lock older than 5 minutes is stale.
 git_round() {
+  local i
+  for i in $(seq 120); do
+    mkdir "$STATE.lock" 2>/dev/null && break
+    [ -n "$(find "$STATE.lock" -maxdepth 0 -mmin +5 2>/dev/null)" ] && rmdir "$STATE.lock" 2>/dev/null
+    [ "$i" = 120 ] && { echo "another sync round is stuck"; return 1; }
+    sleep 0.5
+  done
+  local rc=0
+  git_round_locked || rc=$?
+  rmdir "$STATE.lock" 2>/dev/null || true
+  return "$rc"
+}
+
+git_round_locked() {
   local remote="$HOST" ws
   ws="$(json workspace < "$SSHD/$label.json")"
   # Box side: snapshot its working tree. Local side: the same.
