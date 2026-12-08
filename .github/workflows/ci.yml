@@ -13,7 +13,7 @@ jobs:
     name: Plugin (manifests, hooks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Manifests are valid JSON
         run: for f in .claude-plugin/*.json .mcp.json hooks/hooks.json monitors/monitors.json; do jq empty "$f"; done
       - name: Shellcheck hooks
@@ -54,7 +54,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: schlep-sync.sh on this OS
         run: SCHLEP_TEST_MUTAGEN=1 bash test/sync.test.sh
 
@@ -65,7 +65,7 @@ jobs:
     env:
       DISABLE_AUTOUPDATER: "1"
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: 24
