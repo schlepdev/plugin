@@ -29,3 +29,5 @@ Use the cheapest model that does the job well. Delegate rather than do routine w
 | Architecture, security, money logic (billing, ledger, Stripe, credits), hard debugging, final review before merge | Top model (Opus) | the main session, or an agent call with `model: opus` |
 
 Scheduled loops follow the same rule: the loop's own session plans and reviews; it hands searches and log reading to `scout` and routine edits to the role agents.
+
+Every scheduled loop starts with the quota guard in schlepdev/platform `docs/PRODUCT.md`: it skips the run when Blake's Claude usage is over 50% (Blake, 2026-12-13).
